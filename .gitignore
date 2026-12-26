@@ -61,3 +61,17 @@ Backend/Backend/.codex-build/
 
 # Environment / secrets
 Backend/Backend/appsettings.json
+Backend/Backend/appsettings.Development.json
+Backend/Backend/appsettings.Local.json
+Backend/Backend/appsettings.Production.json
+Backend/Backend/appsettings.Staging.json
+
+# Local administrative test scripts and database backups
+scripts/e2e-recruitment-smoke.ps1
+*.bak
+*.bacpac
+*.mdf
+*.ldf
+*.pfx
+*.pem
+*.key
