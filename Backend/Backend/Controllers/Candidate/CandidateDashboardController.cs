@@ -33,28 +33,18 @@ public class CandidateDashboardController : ControllerBase
     {
         var userId = GetUserId();
 
-        var profileTask = _userProfileService
+        var profile = await _userProfileService
             .GetProfileAsync(userId, cancellationToken);
 
-        var applicationsTask = _applicationService
+        var applications = await _applicationService
             .GetApplicationsByUserAsync(userId, cancellationToken);
 
-        var resumeTask = _resumeService
+        var resume = await _resumeService
             .GetResumeAsync(userId, cancellationToken);
 
-        var jobsTask = _jobService
+        var jobs = await _jobService
             .GetAllJobsAsync(cancellationToken);
 
-        await Task.WhenAll(
-            profileTask,
-            applicationsTask,
-            resumeTask,
-            jobsTask);
-
-        var profile = await profileTask;
-        var applications = await applicationsTask;
-        var resume = await resumeTask;
-        var jobs = await jobsTask;
 
         return Ok(new
         {

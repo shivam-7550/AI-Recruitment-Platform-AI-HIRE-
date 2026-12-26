@@ -1,6 +1,6 @@
 ﻿namespace Backend.DTOs.Resume;
 
-public sealed class ResumeAIAnalysisDto
+public class ResumeAIAnalysisDto
 {
     public string AnalysisMode { get; set; } = "AI";
 

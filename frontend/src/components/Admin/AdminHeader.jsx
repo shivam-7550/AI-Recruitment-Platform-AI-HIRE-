@@ -1,6 +1,10 @@
-import { Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Search, X } from "lucide-react";
 
 import NotificationBell from "../notifications/NotificationBell";
+import useRoleProfile from "../../hooks/useRoleProfile";
+import { publishProfile } from "../../services/profileStore";
+import { adminApi } from "../../services/api";
 
 import "../../styles/AdminCSS/AdminHeader.css";
 
@@ -13,8 +17,24 @@ export default function AdminHeader({
   onNotificationsChange,
 }) {
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
+  const sharedProfile = useRoleProfile("Admin");
+  const [showProfile, setShowProfile] = useState(false);
+  const [name, setName] = useState(sharedProfile?.name || session?.name || "Admin User");
+  const [designation, setDesignation] = useState(sharedProfile?.designation || session?.designation || "Platform Administrator");
+  const [saving, setSaving] = useState(false);
 
-  const adminName = session?.name || "Admin User";
+  useEffect(() => {
+    adminApi.profile().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!sharedProfile) return;
+    setName(sharedProfile.name || session?.name || "Admin User");
+    setDesignation(sharedProfile.designation || "Platform Administrator");
+  }, [sharedProfile, session?.name]);
+
+  const adminName = sharedProfile?.name || session?.name || "Admin User";
+  const adminDesignation = sharedProfile?.designation || session?.designation || "Platform Administrator";
 
   const initials =
     adminName
@@ -77,14 +97,29 @@ export default function AdminHeader({
           ADMIN PROFILE
       ====================================================== */}
 
-      <div className="admin-header-user">
+      <button type="button" className="admin-header-user" onClick={() => setShowProfile((value) => !value)}>
         <div className="admin-header-avatar">{initials}</div>
 
         <div className="admin-header-user-info">
           <strong>{adminName}</strong>
-          <small>Super Admin</small>
+          <small>{adminDesignation}</small>
         </div>
-      </div>
+      </button>
+
+      {showProfile && (
+        <div className="admin-header-profile-panel">
+          <div><strong>Admin profile</strong><button type="button" onClick={() => setShowProfile(false)} aria-label="Close profile"><X /></button></div>
+          <label><span>Name</span><input value={name} onChange={(event) => setName(event.target.value)} /></label>
+          <label><span>Designation</span><input value={designation} onChange={(event) => setDesignation(event.target.value)} /></label>
+          <button type="button" className="admin-header-profile-save" disabled={saving} onClick={async () => {
+            const next = { name: name.trim() || "Admin User", designation: designation.trim() || "Platform Administrator" };
+            setSaving(true);
+            try { await adminApi.updateProfile(next); setShowProfile(false); }
+            catch { publishProfile("Admin", next); }
+            finally { setSaving(false); }
+          }}>{saving ? "Saving..." : "Save profile"}</button>
+        </div>
+      )}
     </header>
   );
 }

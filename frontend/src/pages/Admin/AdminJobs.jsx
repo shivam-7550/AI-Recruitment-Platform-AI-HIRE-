@@ -70,7 +70,7 @@ export default function AdminJobs() {
               <span>Platform directory</span>
               <h2>Posted Jobs</h2>
               <p>
-                Browse all roles currently published by companies on HireLine.
+                Browse all roles currently published by companies on AI-Hire.
               </p>
             </div>
             <div className="admin-jobs-summary">

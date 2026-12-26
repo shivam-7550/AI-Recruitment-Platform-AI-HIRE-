@@ -235,7 +235,7 @@ public sealed class ResumeAIService : IResumeAIService
         {
             model = GetModel(),
             input = prompt,
-            store = false,
+            store = false,      // used to disable respnse storage
             response_format =
                 BuildJsonResponseFormat(
                     BuildGeneralAnalysisSchema())

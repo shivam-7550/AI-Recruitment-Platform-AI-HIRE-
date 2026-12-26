@@ -13,13 +13,11 @@ public class ApplicationService : IApplicationService
     private readonly IATSService _atsService;
     private readonly INotificationService _notificationService;
     private readonly IWebHostEnvironment _environment;
-    private readonly IResumeAIService _resumeAIService;
     public ApplicationService(
         IApplicationRepository applicationRepository,
         IJobRepository jobRepository,
         IResumeRepository resumeRepository,
         IATSService atsService,
-        IResumeAIService resumeAIService,
         INotificationService notificationService,
         IWebHostEnvironment environment)
     {
@@ -27,7 +25,6 @@ public class ApplicationService : IApplicationService
         _jobRepository = jobRepository;
         _resumeRepository = resumeRepository;
         _atsService = atsService;
-        _resumeAIService = resumeAIService;
         _notificationService = notificationService;
         _environment = environment;
     }
@@ -116,28 +113,8 @@ public class ApplicationService : IApplicationService
             _atsService.CalculateAdvancedATS(
                 resume,
                 job);
-        // =================================================
-        // EXISTING JOB-SPECIFIC AI ANALYSIS
-        // =================================================
-        var aiAnalysis =
-            await _resumeAIService
-                .AnalyzeResumeForJobAsync(
-                    resume.ResumeText,
-                    resume.ExtractedSkills,
-                    job.Title,
-                    job.Description,
-                    job.Skills,
-                    job.PreferredSkills,
-                    job.EducationRequirements,
-                    job.CertificationRequirements,
-                    job.Experience,
-                    cancellationToken);
-        var matchingScore =
-            Math.Round(
-                (atsBreakdown.ATSScore * 0.70)
-                +
-                (aiAnalysis.ATSScore * 0.30),
-                2);
+        // Submission uses deterministic ATS. Recruiter AI analysis runs on demand.
+        var matchingScore = atsBreakdown.ATSScore;
         // =================================================
         // SKILLS
         // =================================================

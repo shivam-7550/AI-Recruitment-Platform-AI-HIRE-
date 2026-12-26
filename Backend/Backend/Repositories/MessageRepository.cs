@@ -16,33 +16,41 @@ public class MessageRepository : IMessageRepository
         Guid userId,
         CancellationToken cancellationToken)
     {
-        return await _context.Conversations
+        var summaries = await _context.Conversations
             .AsNoTracking()
             .Where(x => x.CompanyId == companyId)
-            .OrderByDescending(x => x.Messages
-                .Select(m => (DateTime?)m.CreatedAt)
-                .Max() ?? x.UpdatedAt ?? x.CreatedAt)
+            .OrderByDescending(x => x.UpdatedAt ?? x.CreatedAt)
             .Select(x => new ConversationSummaryDto
             {
                 ConversationId = x.Id,
                 CandidateId = x.CandidateId,
                 CandidateName = x.Candidate.Name,
-                CandidateProfileImage = null,
+                CandidateProfileImage = x.Candidate.Profile == null ? null : x.Candidate.Profile.PhotoUrl,
+                CompanyName = x.Company.CompanyName,
+                CompanyLogoUrl = x.Company.LogoUrl,
                 ApplicationId = x.ApplicationId,
                 JobTitle = x.Application.Job.Title,
                 ApplicationStatus = x.Application.Status,
-                LastMessage = x.Messages
-                    .OrderByDescending(m => m.CreatedAt)
-                    .Select(m => m.Content)
-                    .FirstOrDefault(),
-                LastMessageAt = x.Messages
-                    .Select(m => (DateTime?)m.CreatedAt)
-                    .Max(),
-                UnreadCount = x.Messages.Count(m =>
-                    m.SenderId != userId && !m.IsRead),
                 IsArchived = x.IsArchived
             })
             .ToListAsync(cancellationToken);
+        if (summaries.Count == 0) return summaries;
+        var ids = summaries.Select(x => x.ConversationId).ToArray();
+        var messages = await _context.Messages.AsNoTracking()
+            .Where(m => ids.Contains(m.ConversationId))
+            .Select(m => new { m.ConversationId, m.Content, m.CreatedAt, m.SenderId, m.IsRead })
+            .OrderByDescending(m => m.CreatedAt)
+            .ToListAsync(cancellationToken);
+        var grouped = messages.ToLookup(m => m.ConversationId);
+        foreach (var summary in summaries)
+        {
+            var thread = grouped[summary.ConversationId];
+            var latest = thread.FirstOrDefault();
+            summary.LastMessage = latest?.Content;
+            summary.LastMessageAt = latest?.CreatedAt;
+            summary.UnreadCount = thread.Count(m => m.SenderId != userId && !m.IsRead);
+        }
+        return summaries;
     }
     public async Task<List<Conversation>> GetCandidateConversationsAsync(
     Guid userId,
@@ -53,7 +61,7 @@ public class MessageRepository : IMessageRepository
             .AsSplitQuery()
             .Where(x => x.CandidateId == userId)
             .Include(x => x.Company)
-            .Include(x => x.Candidate)
+            .Include(x => x.Candidate).ThenInclude(x => x.Profile)
             .Include(x => x.Application)
                 .ThenInclude(x => x.Job)
             .Include(x => x.Messages)
@@ -66,7 +74,7 @@ public class MessageRepository : IMessageRepository
     {
         return await _context.Conversations
             .Include(x => x.Company)
-            .Include(x => x.Candidate)
+            .Include(x => x.Candidate).ThenInclude(x => x.Profile)
             .Include(x => x.Application)
                 .ThenInclude(x => x.Job)
             .FirstOrDefaultAsync(
@@ -92,7 +100,7 @@ public class MessageRepository : IMessageRepository
     {
         return await _context.Conversations
             .Include(x => x.Company)
-            .Include(x => x.Candidate)
+            .Include(x => x.Candidate).ThenInclude(x => x.Profile)
             .Include(x => x.Application)
                 .ThenInclude(x => x.Job)
             .FirstOrDefaultAsync(

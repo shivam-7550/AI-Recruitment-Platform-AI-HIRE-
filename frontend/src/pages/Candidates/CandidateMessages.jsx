@@ -399,7 +399,7 @@
 //           ===================================================== */}
 //       {/* <aside className="candidate-utility-sidebar">
 //         <Link className="candidate-utility-logo" to="/user/dashboard">
-//           <strong>HireLine</strong>
+//           <strong>AI-Hire</strong>
 //           <small>Find Your Dream Job</small>
 //         </Link>
 

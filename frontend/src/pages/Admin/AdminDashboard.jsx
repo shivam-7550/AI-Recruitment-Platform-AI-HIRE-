@@ -10,8 +10,8 @@ import {
 
 import { adminApi } from "../../services/api";
 
-import AdminSidebar from "../../components/admin/AdminSidebar";
-import AdminHeader from "../../components/admin/AdminHeader";
+import AdminSidebar from "../../components/Admin/AdminSidebar";
+import AdminHeader from "../../components/Admin/AdminHeader";
 
 import "../../styles/AdminCSS/AdminDashboard.css";
 

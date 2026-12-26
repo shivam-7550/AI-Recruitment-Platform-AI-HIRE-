@@ -30,8 +30,9 @@
 
 .notification-bell-button:hover,
 .notification-bell-button-active {
-  background: #f5f5f5;
-  border-color: #d6d6d6;
+  background: #edf3ff;
+  border-color: #9ab5ff;
+  color: #285df5;
 }
 
 .notification-bell-button:active {
@@ -51,7 +52,7 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 20px;
-  background: #111111;
+  background: linear-gradient(135deg, #f04444, #e32636);
   color: #ffffff;
   font-size: 10px;
   line-height: 18px;
@@ -65,12 +66,15 @@
   top: calc(100% + 12px);
   right: 0;
   width: 380px;
-  max-width: calc(100vw - 30px);
+  max-width: calc(100vw - 24px);
+  max-height: min(620px, calc(100dvh - 96px));
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   background: #ffffff;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
+  border: 1px solid #dce7e9;
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.13);
+  box-shadow: 0 20px 55px rgba(12, 35, 58, .18);
   animation: notification-panel-enter 0.16s ease-out;
 }
 
@@ -164,17 +168,24 @@
 }
 
 .notification-panel-list {
-  max-height: 360px;
+  min-height: 0;
+  max-height: min(430px, calc(100dvh - 220px));
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .notification-panel-list::-webkit-scrollbar {
-  width: 5px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .notification-panel-list::-webkit-scrollbar-thumb {
-  background: #d4d4d4;
-  border-radius: 10px;
+  background: transparent;
 }
 
 .notification-item {
@@ -252,11 +263,11 @@
 }
 
 .notification-item-unread {
-  background: #fafafa;
+  background: #f5f8ff;
 }
 
 .notification-item-unread .notification-item-icon {
-  background: #111111;
+  background: linear-gradient(135deg, #285df5, #3979ff);
   color: #ffffff;
 }
 
@@ -274,7 +285,7 @@
   height: 7px;
   margin-top: 5px;
   border-radius: 50%;
-  background: #111111;
+  background: #f04444;
 }
 
 .notification-panel-empty {
@@ -349,14 +360,28 @@
 @media (max-width: 800px) {
   .notification-panel {
     position: fixed;
-    top: 72px;
-    right: 15px;
-    left: 15px;
+    top: max(68px, env(safe-area-inset-top));
+    right: 10px;
+    left: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
     width: auto;
     max-width: none;
+    max-height: none;
+    border-radius: 18px;
+    box-shadow: 0 24px 70px rgba(12, 35, 58, .24);
   }
+
+  .notification-panel-list { max-height: none; }
 
   .notification-panel::before {
     display: none;
   }
+}
+
+@media (max-width: 480px) {
+  .notification-panel { top: 62px; right: 6px; left: 6px; bottom: 6px; }
+  .notification-panel-header { height: 64px; padding: 0 14px; }
+  .notification-item { padding: 14px; }
+  .notification-panel-footer { padding: 8px 10px; }
+  .notification-panel-footer button { min-height: 38px; padding: 8px; font-size: 11px; }
 }

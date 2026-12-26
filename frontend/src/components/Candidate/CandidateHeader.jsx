@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { candidateApi } from "../../services/api";
+import useRoleProfile from "../../hooks/useRoleProfile";
 import NotificationBell from "../notifications/NotificationBell";
 
 import "../../styles/CandidatesCSS/CandidateHeader.css";
@@ -11,7 +12,12 @@ export default function CandidateHeader({ title, subtitle }) {
 
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
 
-  const [profile, setProfile] = useState({});
+  const sharedProfile = useRoleProfile("User");
+  const [profile, setProfile] = useState(sharedProfile || {});
+
+  useEffect(() => {
+    if (sharedProfile) setProfile(sharedProfile);
+  }, [sharedProfile]);
 
   useEffect(() => {
     let mounted = true;

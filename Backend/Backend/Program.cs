@@ -18,6 +18,7 @@ using Backend.Services.Resumes;
 using Backend.Services.SavedJobs;
 using Backend.Services.Users;
 using Backend.Services.AdminReports;
+using Backend.Services.Matching;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -149,6 +150,8 @@ builder.Services.AddScoped<
 // ADMIN REPORTS
 //-------------------------------------------------------------
 builder.Services.AddScoped <IAdminReportsService, AdminReportsService>();
+builder.Services.AddScoped<IMatchIntelligenceAgent, MatchIntelligenceAgent>();
+builder.Services.AddScoped<IResumeCoachAgent, ResumeCoachAgent>();
 //-------------------------------------------------------------
 // Message
 //-------------------------------------------------------------
@@ -339,6 +342,18 @@ app.UseHttpsRedirection();
 // ============================================================
 // STATIC FILES
 // ===========================================================
+// Resume downloads are authorized by their API controllers.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/resumes") ||
+        context.Request.Path.StartsWithSegments("/application-resumes"))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
+app.UseDefaultFiles();
 app.UseStaticFiles();
 // ============================================================
 // CORS
@@ -356,6 +371,19 @@ app.UseAuthorization();
 // CONTROLLERS
 // ============================================================
 app.MapControllers();
+app.MapFallback(async context =>
+{
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/api") || Path.HasExtension(path.Value))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    var index = Path.Combine(app.Environment.WebRootPath, "index.html");
+    if (!File.Exists(index)) { context.Response.StatusCode = 404; return; }
+    context.Response.ContentType = "text/html";
+    await context.Response.SendFileAsync(index);
+});
 // ============================================================
 // RUN
 // ============================================================

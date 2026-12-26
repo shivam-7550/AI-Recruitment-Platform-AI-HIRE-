@@ -1107,7 +1107,10 @@ export default function CompanyDashboard() {
       ? "jobs"
       : "overview";
 
-  const userId = session?.userId || tokenUserId(session?.token);
+  const userId =
+    session?.id ||
+    session?.userId ||
+    tokenUserId(session?.token || sessionStorage.getItem("accessToken"));
 
   // ==========================================
   // LOAD DASHBOARD
@@ -1359,8 +1362,24 @@ export default function CompanyDashboard() {
     return <Navigate to={`/${session.role.toLowerCase()}/dashboard`} replace />;
   }
 
-  if (loading) {
-    return <div className="company-loading">Loading company workspace…</div>;
+  if (loading && userId) {
+    return (
+      <div className="company-dashboard">
+        <CompanySidebar company={company} />
+        <div className="company-main">
+          <CompanyHeader company={company} setCompany={setCompany} />
+          <div className="company-loading portal-route-loading" role="status" aria-live="polite">
+            <div className="company-loading-orbit"><span /><span /><span /></div>
+            <strong>Preparing your hiring workspace</strong>
+            <p>AI insights, applicants and active roles are being synchronized.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!userId) {
+    return <Navigate to="/login" replace />;
   }
 
   if (

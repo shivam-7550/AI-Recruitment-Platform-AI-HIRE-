@@ -1287,6 +1287,37 @@
   gap: 10px;
 }
 
+.company-application-human-decision-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid #b9dedb;
+  border-radius: 10px;
+  background: #effaf9;
+  color: #155e60;
+}
+
+.company-application-human-decision-notice > svg { flex: 0 0 auto; margin-top: 1px; }
+.company-application-human-decision-notice strong,
+.company-application-human-decision-notice span { display: block; }
+.company-application-human-decision-notice strong { font-size: 11px; }
+.company-application-human-decision-notice span { margin-top: 4px; color: #467477; font-size: 9.5px; line-height: 1.55; }
+
+.company-application-agent-breakdown { padding: 14px; border: 1px solid #e0e8ea; border-radius: 10px; background: #fbfdfd; }
+.company-application-agent-breakdown > h5 { margin: 0 0 12px; color: #1d3448; font-size: 11px; }
+.company-application-agent-breakdown article { padding: 11px 0; border-top: 1px solid #e8eeee; }
+.company-application-agent-breakdown article:first-of-type { border-top: 0; }
+.company-application-agent-breakdown article > div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 9px; }
+.company-application-agent-breakdown article strong { color: #263c50; font-size: 10px; }
+.company-application-agent-breakdown article div span { color: #87939e; font-size: 8px; }
+.company-application-agent-breakdown article div b { color: #087c79; font-size: 10px; }
+.company-application-agent-breakdown article > i { display: block; height: 4px; margin: 8px 0; overflow: hidden; border-radius: 6px; background: #e5ebed; }
+.company-application-agent-breakdown article > i span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #087c79, #1685b5); }
+.company-application-agent-breakdown article p { margin: 0; color: #5e6d7a; font-size: 9px; line-height: 1.5; }
+.company-application-agent-breakdown article small { display: block; margin-top: 5px; color: #778994; font-size: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+.company-application-human-checklist { border-color: #d6e7e8; background: #f7fbfb; }
+
 /* =========================================================
    AI MATCH SCORE
    ========================================================= */

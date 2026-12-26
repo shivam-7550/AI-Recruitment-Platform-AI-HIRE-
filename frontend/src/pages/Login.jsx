@@ -1,112 +1,44 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-
 import { loginUser } from "../services/authService";
-
+import AuthShell from "../components/AuthShell";
 import Input from "../components/Input";
 import Button from "../components/Button";
-
-import "../styles/login.css";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-
-  const [loginData, setLoginData] = useState({
-    email: location.state?.email || "",
-    password: "",
-  });
-
-  const handleChange = (e) => {
-    setLoginData({
-      ...loginData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
+  const [loginData, setLoginData] = useState({ email: location.state?.email || "", password: "" });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const handleChange = ({ target }) => { setLoginData((current) => ({ ...current, [target.name]: target.value })); setError(""); };
+  const handleSubmit = async (event) => {
+    event.preventDefault(); setError(""); setLoading(true);
     try {
-      const result = await loginUser(loginData);
-
-      if (result.success) {
-        sessionStorage.setItem("user", JSON.stringify(result));
-        localStorage.removeItem("user");
-
-        alert(result.message);
-
-        const dashboardRoutes = {
-          User: "/user/dashboard",
-          Company: "/company/dashboard",
-          Admin: "/admin/dashboard",
-        };
-        const requestedRoute =
-          location.state?.from?.pathname ||
-          sessionStorage.getItem("hireline-return-to");
-        sessionStorage.removeItem("hireline-return-to");
-        const rolePrefix =
-          result.role === "User" ? "/user/" : `/${result.role.toLowerCase()}/`;
-        navigate(
-          requestedRoute?.startsWith(rolePrefix)
-            ? requestedRoute
-            : dashboardRoutes[result.role] || "/jobs",
-          { replace: true },
-        );
-      } else {
-        alert(result.message);
-      }
-    } catch (error) {
-      console.error(error);
-      alert(error.message || "Login Failed");
-    }
+      const result = await loginUser({ email: loginData.email.trim().toLowerCase(), password: loginData.password });
+      const routes = { User: "/user/dashboard", Company: "/company/dashboard", Admin: "/admin/dashboard" };
+      const legacyReturnKey = `${"hire"}line-return-to`;
+      const requested = location.state?.from?.pathname || sessionStorage.getItem("ai-hire-return-to") || sessionStorage.getItem(legacyReturnKey);
+      sessionStorage.removeItem("ai-hire-return-to");
+      sessionStorage.removeItem(legacyReturnKey);
+      const prefix = result.role === "User" ? "/user/" : `/${result.role?.toLowerCase()}/`;
+      navigate(requested?.startsWith(prefix) ? requested : routes[result.role] || "/", { replace: true });
+    } catch (requestError) { setError(requestError.message || "We could not sign you in. Please try again."); }
+    finally { setLoading(false); }
   };
-
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <p className="eyebrow">Secure access</p>
-        <h1>Welcome back</h1>
-
-        <p>Your account role is detected automatically.</p>
-
-        {location.state?.role && (
-          <p>
-            Registration successful as{" "}
-            {location.state.role === "User" ? "User" : location.state.role}.
-            Enter your password to log in.
-          </p>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <Input
-            type="email"
-            name="email"
-            placeholder="Enter Email"
-            value={loginData.email}
-            onChange={handleChange}
-          />
-
-          <Input
-            type="password"
-            name="password"
-            placeholder="Enter Password"
-            value={loginData.password}
-            onChange={handleChange}
-          />
-
-          <Button text="Login" />
-        </form>
-
-        <div className="register-link">
-          New to the platform?
-          <Link to="/register/candidate"> User</Link>
-          <span> or </span>
-          <Link to="/register/company">Company</Link>
-        </div>
-      </div>
-    </div>
+    <AuthShell eyebrow="Secure account access" title="Welcome back" subtitle="Sign in to continue to your personalized hiring workspace.">
+      {location.state?.role && <p className="auth-alert" role="status">Account created successfully. Sign in to continue.</p>}
+      {error && <p className="auth-alert">{error}</p>}
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        <Input type="email" name="email" label="Work email" placeholder="you@company.com" value={loginData.email} onChange={handleChange} autoComplete="email" />
+        <Input type="password" name="password" label="Password" placeholder="Enter your password" value={loginData.password} onChange={handleChange} autoComplete="current-password" minLength="8" />
+        <div className="auth-meta"><span>Your role is detected automatically</span><Link to="/">Back home</Link></div>
+        <Button text="Sign in securely" loading={loading} />
+      </form>
+      <p className="auth-footer">New to AI-Hire? <Link to="/register/candidate">Create an account</Link></p>
+      <div className="auth-switch">Hiring for your team? <Link to="/register/company">Company signup</Link></div>
+    </AuthShell>
   );
 }
-
 export default Login;

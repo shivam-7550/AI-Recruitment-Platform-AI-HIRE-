@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { notificationApi } from "../services/api";
+import BrandLogo from "./BrandLogo";
 
 export default function AppShell({ children, workspaceNavigation }) {
   const navigate = useNavigate();
@@ -42,6 +43,8 @@ export default function AppShell({ children, workspaceNavigation }) {
   function logout() {
     fetch("/api/Auth/logout", { method: "POST" }).catch(() => {});
     sessionStorage.removeItem("user");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
     navigate("/login");
   }
 
@@ -92,9 +95,9 @@ export default function AppShell({ children, workspaceNavigation }) {
         <NavLink
           to={user ? exploreRoutes[userRole] : "/jobs"}
           className="brand"
-          aria-label="Hireline home"
+          aria-label="AI-Hire home"
         >
-          HIRE<span>LINE</span>
+          <BrandLogo context="Intelligent hiring platform" />
         </NavLink>
         {workspaceNavigation}
         <nav className="site-nav" aria-label="Primary navigation">
@@ -112,13 +115,13 @@ export default function AppShell({ children, workspaceNavigation }) {
                 {unread > 0 && <span>{unread > 9 ? "9+" : unread}</span>}
               </button>
               {showNotifications && (
-                <div className="notification-panel">
-                  <div className="notification-head">
+                <div className="shell-notification-panel">
+                  <div className="shell-notification-head">
                     <strong>Notifications</strong>
                     <span>{unread} new</span>
                   </div>
                   {notificationError && (
-                    <p className="notification-error">
+                    <p className="shell-notification-error">
                       Could not load notifications: {notificationError}
                     </p>
                   )}
@@ -134,7 +137,7 @@ export default function AppShell({ children, workspaceNavigation }) {
                     </button>
                   ))}
                   {!notifications.length && (
-                    <p className="notification-empty">No notifications yet.</p>
+                    <p className="shell-notification-empty">No notifications yet.</p>
                   )}
                 </div>
               )}
@@ -154,7 +157,7 @@ export default function AppShell({ children, workspaceNavigation }) {
       </header>
       <main>{children}</main>
       <footer className="site-footer">
-        <strong>HIRELINE</strong>
+        <BrandLogo context="Intelligent hiring platform" />
         <span>Talent, clearly connected.</span>
         <span>© 2026</span>
       </footer>

@@ -14,6 +14,7 @@ public sealed class ResumeController : ControllerBase
 {
     private readonly IResumeService _resumeService;
     private readonly IResumeAIService _resumeAIService;
+    private readonly IResumeCoachAgent _resumeCoachAgent;
 
     // =====================================================
     // CONSTRUCTOR
@@ -21,10 +22,12 @@ public sealed class ResumeController : ControllerBase
 
     public ResumeController(
         IResumeService resumeService,
-        IResumeAIService resumeAIService)
+        IResumeAIService resumeAIService,
+        IResumeCoachAgent resumeCoachAgent)
     {
         _resumeService = resumeService;
         _resumeAIService = resumeAIService;
+        _resumeCoachAgent = resumeCoachAgent;
     }
 
     // =====================================================
@@ -297,6 +300,29 @@ public sealed class ResumeController : ControllerBase
                     message = "An error occurred while analyzing the resume.",
                     detail = ex.Message
                 });
+        }
+    }
+
+    [HttpPost("{resumeId:guid}/coach")]
+    public async Task<IActionResult> RunResumeCoach(
+        Guid resumeId,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null) return Unauthorized(new { message = "User authentication is required." });
+
+        try
+        {
+            var report = await _resumeCoachAgent.AnalyzeAndCoachAsync(userId.Value, resumeId, cancellationToken);
+            return Ok(report);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 

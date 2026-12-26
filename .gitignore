@@ -56,6 +56,8 @@ Thumbs.db
 # Runtime uploaded files
 Backend/Backend/wwwroot/profile-images/*
 Backend/Backend/wwwroot/resumes/*
+Backend/Backend/wwwroot/application-resumes/*
+Backend/Backend/.codex-build/
 
 # Environment / secrets
 Backend/Backend/appsettings.json

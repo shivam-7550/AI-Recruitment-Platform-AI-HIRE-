@@ -14,7 +14,7 @@ export default function NotificationPanel({
   const hasNotifications = notifications.length > 0;
 
   return (
-    <div className="notification-panel">
+    <div className="notification-panel" role="dialog" aria-label="Recruitment notifications">
       <div className="notification-panel-header">
         <div>
           <strong>Notifications</strong>

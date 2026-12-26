@@ -1,0 +1,23 @@
+.brand-logo { display: inline-flex; align-items: center; gap: 11px; min-width: 0; color: #10233f; }
+.brand-logo-mark { display: grid; place-items: center; flex: 0 0 auto; width: 43px; height: 43px; overflow: hidden; border: 1px solid rgba(11,112,116,.16); border-radius: 13px; background: linear-gradient(145deg,#e9fbfb,#eef5ff); box-shadow: 0 8px 22px rgba(15,65,87,.12); }
+.brand-logo-mark img { width: 39px; height: 39px; object-fit: contain; }
+.brand-logo-copy { display: grid; min-width: 0; line-height: 1.1; }
+.brand-logo-copy strong { color: inherit; font-size: 17px; font-weight: 850; letter-spacing: -.035em; white-space: nowrap; }
+.brand-logo-copy em { padding: 2px 5px; border-radius: 5px; background: linear-gradient(135deg,#0c8883,#1670a2); color: #fff; font-size: 10px; font-style: normal; letter-spacing: .06em; vertical-align: 2px; }
+.brand-logo-copy small { margin-top: 5px; overflow: hidden; color: #778398; font-size: 9px; font-weight: 700; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: .075em; white-space: nowrap; }
+.brand-logo-light { color: #fff; }
+.brand-logo-light .brand-logo-copy small { color: #c7e2e8; }
+.brand-logo-light .brand-logo-mark { border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.1); }
+.brand-logo-compact .brand-logo-mark { width: 40px; height: 40px; }
+.company-sidebar-logo .brand-logo,
+.candidate-sidebar-logo .brand-logo,
+.admin-sidebar-logo .brand-logo { display: inline-flex; color: #10233f; }
+.company-sidebar-logo .brand-logo span,
+.candidate-sidebar-logo .brand-logo span,
+.admin-sidebar-logo .brand-logo span { margin: 0; font-family: "DM Sans", sans-serif; }
+.company-sidebar-logo .brand-logo strong,
+.candidate-sidebar-logo .brand-logo strong,
+.admin-sidebar-logo .brand-logo strong { display: inline; font-family: "DM Sans", sans-serif; font-size: 17px; letter-spacing: -.035em; }
+.admin-sidebar-logo .brand-logo-copy small { display: block; margin-top: 5px; color: #778398; font-family: "DM Sans", sans-serif; font-size: 9px; }
+.auth-brand .brand-logo { color: #fff; }
+.auth-brand .brand-logo span { width: auto; height: auto; padding: 0; border: 0; background: transparent; }

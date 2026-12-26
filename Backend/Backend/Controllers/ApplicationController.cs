@@ -14,14 +14,14 @@ public class ApplicationController : ControllerBase
     private readonly IApplicationService _applicationService;
     private readonly IApplicationRepository _applicationRepository;
     private readonly IWebHostEnvironment _environment;
-    private readonly IResumeAIService _resumeAIService;
+    private readonly IMatchIntelligenceAgent _matchIntelligenceAgent;
     public ApplicationController(IApplicationService applicationService,IApplicationRepository applicationRepository, 
-        IWebHostEnvironment environment,IResumeAIService resumeAIService)
+        IWebHostEnvironment environment,IMatchIntelligenceAgent matchIntelligenceAgent)
     {
         _applicationService = applicationService;
         _applicationRepository = applicationRepository;
         _environment = environment;
-        _resumeAIService = resumeAIService;
+        _matchIntelligenceAgent = matchIntelligenceAgent;
     }
     // =========================================================
     // CANDIDATE - APPLY 'Routing Attribute' 'Metadata.
@@ -83,8 +83,7 @@ public class ApplicationController : ControllerBase
         {
             return BadRequest(new { message = "Invalid job ID." });
         }
-        var companyId ==
-            await GetCurrentCompanyIdAsync(cancellationToken);
+        var companyId = await GetCurrentCompanyIdAsync(cancellationToken);
         if (!companyId.HasValue)
         {
             return Unauthorized(new {message = "Company ID not found for the logged-in company."});
@@ -304,47 +303,14 @@ public class ApplicationController : ControllerBase
                         "Job information is not available."
                 });
             }
-            // =================================================
-            // GEMINI AI ANALYSIS
-            // =================================================
-            //
-            // Complete candidate/application context
-            // + complete job requirements are passed.
-            //
-            // Existing ATSScore is NOT used here.
-            //
-            // JobMatchScore is generated semantically by Gemini.
-            //
             var result =
-                await _resumeAIService
-                    .AnalyzeCandidateForCompanyAsync(
-                        // -------------------------------------------------
-                        // IMMUTABLE APPLICATION RESUME
-                        // -------------------------------------------------
-                        application.ResumeText,
-                        application.ResumeExtractedSkills
-                            ?? application.Skills,
-                        // -------------------------------------------------
-                        // APPLICATION DETAILS
-                        // -------------------------------------------------
-                        application.Qualification,
-                        application.Course,
-                        application.CollegeName,
-                        application.Experience,
-                        // -------------------------------------------------
-                        // JOB DETAILS
-                        // -------------------------------------------------
-                        job.Title,
-                        job.Description,
-                        job.Skills,
-                        job.PreferredSkills,
-                        job.EducationRequirements,
-                        job.CertificationRequirements,
-                        job.Experience,
-                        job.RequiresPortfolio,
-                        cancellationToken);
+                await _matchIntelligenceAgent.ResearchAndCompareAsync(
+                    application,
+                    job,
+                    cancellationToken);
             // =================================================
-            // SAVE AI JOB MATCH SCORE
+            // Save only the evidence-based agent score. This does not
+            // update application status or shortlist the candidate.
             // =================================================
             // Separate from ATSScore.
             application.JobMatchScore =
@@ -379,6 +345,13 @@ public class ApplicationController : ControllerBase
             );
         }
     }
+
+    [Authorize(Roles = "Company")]
+    [HttpPost("{applicationId:guid}/match-intelligence")]
+    public Task<IActionResult> RunMatchIntelligenceAgent(
+        Guid applicationId,
+        CancellationToken cancellationToken) =>
+        AnalyzeCandidateWithAI(applicationId, cancellationToken);
     // =========================================================
     // HELPER - CURRENT USER ID
     // =========================================================

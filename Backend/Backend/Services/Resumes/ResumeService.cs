@@ -133,7 +133,7 @@ public sealed class ResumeService : IResumeService
                 Projects = new List<string>(),
                 Certifications = new List<string>(),
                 ProfessionalSummary = string.Empty,
-                ExperienceYears = 0
+                ExperienceYears = EstimateExperienceYears(resumeText, 0)
             };
             // =================================================
             // UPDATE EXISTING RESUME

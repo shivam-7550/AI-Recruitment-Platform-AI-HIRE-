@@ -51,7 +51,7 @@ export default function AdminUsers() {
       <main className="admin-dashboard-main">
         <AdminHeader
           title="Users"
-          subtitle="View candidates registered on the HireLine platform."
+          subtitle="View candidates registered on the AI-Hire platform."
           query={query}
           onQueryChange={setQuery}
           notifications={notifications}
@@ -63,7 +63,7 @@ export default function AdminUsers() {
             <div>
               <span>Candidate directory</span>
               <h2>Registered Users</h2>
-              <p>Browse every candidate registered on HireLine.</p>
+              <p>Browse every candidate registered on AI-Hire.</p>
             </div>
             <div className="admin-users-summary">
               <span>

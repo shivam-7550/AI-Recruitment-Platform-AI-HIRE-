@@ -82,7 +82,7 @@ export default function AdminCompanies() {
       <main className="admin-dashboard-main">
         <AdminHeader
           title="Companies"
-          subtitle="Review and manage every company registered on HireLine."
+          subtitle="Review and manage every company registered on AI-Hire."
           query={query}
           onQueryChange={setQuery}
           notifications={notifications}

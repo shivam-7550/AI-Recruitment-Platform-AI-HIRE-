@@ -2,20 +2,34 @@
 
 :root {
   font-family: "DM Sans", sans-serif;
-  color: #0a0a0a;
-  background: #f7f7f5;
+  color: #17324d;
+  background: #f4f9ff;
+  --ai-blue-950: #0b2744;
+  --ai-blue-800: #1646d8;
+  --ai-blue-700: #285df5;
+  --ai-blue-600: #3979ff;
+  --ai-blue-100: #e4edff;
+  --ai-blue-50: #f5f8ff;
+  --ai-border: #dbe5f5;
+  --ai-surface: #ffffff;
+  --ai-muted: #60778d;
   font-synthesis: none;
 }
+
+::selection { background: rgba(33, 134, 196, .2); color: #0b2744; }
+:focus-visible { outline: 3px solid rgba(33, 134, 196, .28); outline-offset: 2px; }
 * {
   box-sizing: border-box;
 }
 html {
   scroll-behavior: smooth;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
 }
 body {
   margin: 0;
   min-width: 320px;
-  background: #f7f7f5;
+  background: #f4f9ff;
 }
 button,
 input,
@@ -33,6 +47,144 @@ a {
 }
 button {
   cursor: pointer;
+}
+
+/* 2026 blue-sky workspace theme: shared by candidate, company and admin pages. */
+body,
+#root {
+  min-height: 100vh;
+  color: var(--ai-blue-950);
+  background: #f4f9ff;
+}
+
+:is(
+  div[class$="-page"],
+  div[class$="-layout"],
+  main[class$="-page"],
+  .candidate-dashboard,
+  .company-dashboard,
+  .admin-dashboard-layout,
+  .posted-jobs-page
+) {
+  background:
+    radial-gradient(circle at 88% 2%, rgba(91, 186, 241, .17), transparent 24rem),
+    radial-gradient(circle at 12% 96%, rgba(186, 226, 255, .22), transparent 28rem),
+    linear-gradient(145deg, #f9fcff 0%, #edf7ff 52%, #f7fbff 100%) !important;
+}
+
+:is(.candidate-sidebar, .company-sidebar, .admin-sidebar) {
+  background: linear-gradient(180deg, #ffffff 0%, #f4faff 68%, #eaf6ff 100%) !important;
+  border-right: 1px solid var(--ai-border) !important;
+  box-shadow: 10px 0 34px rgba(37, 105, 153, .07) !important;
+}
+
+:is(.candidate-sidebar-link-active, .company-sidebar-link-active, .admin-sidebar-link-active) {
+  background: linear-gradient(135deg, #dff2ff, #eef8ff) !important;
+  color: #12669e !important;
+  box-shadow: inset 3px 0 0 #2b91cd;
+}
+
+:is(
+  section[class*="panel"],
+  article[class*="card"],
+  section[class*="card"],
+  form[class*="card"]
+) {
+  border-color: var(--ai-border) !important;
+  box-shadow: 0 14px 36px rgba(31, 101, 151, .075);
+}
+
+:is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
+  border-color: #cfe2f1;
+  background-color: #fff;
+}
+
+:is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus {
+  border-color: #55a9dc;
+  box-shadow: 0 0 0 3px rgba(72, 164, 219, .12);
+  outline: none;
+}
+
+:is(h1, h2, h3) { color: var(--ai-blue-950); }
+
+:is(
+  .nav-cta,
+  .header-logout,
+  .candidate-resume-primary,
+  .company-interviews-primary-btn,
+  .posted-jobs-create
+) {
+  border-color: #1978b4 !important;
+  background: linear-gradient(135deg, #1769a6, #35a1dd) !important;
+  color: #fff !important;
+  box-shadow: 0 9px 22px rgba(23, 105, 166, .2);
+}
+
+/* Shared AI-Hire visual language across every portal. */
+:is(
+  .candidate-dashboard,
+  .candidate-applications-page,
+  .candidate-utility,
+  .user-jobs-page,
+  .user-resume-page,
+  .saved-jobs-page,
+  .candidate-profile-page,
+  .candidate-settings-page
+) {
+  background:
+    radial-gradient(circle at 92% 4%, rgba(25, 178, 181, .10), transparent 25rem),
+    linear-gradient(180deg, #f7fbfc 0%, #f4f7fb 100%) !important;
+}
+
+:is(
+  .company-dashboard,
+  .company-profile-page,
+  .company-posted-jobs-page,
+  .company-applications-page,
+  .company-interviews-page,
+  .company-message-page
+) {
+  background:
+    radial-gradient(circle at 78% 0%, rgba(30, 119, 172, .11), transparent 26rem),
+    linear-gradient(180deg, #f7fafc 0%, #f3f7fa 100%) !important;
+}
+
+.admin-dashboard-layout {
+  background:
+    radial-gradient(circle at 86% 2%, rgba(70, 104, 190, .10), transparent 24rem),
+    linear-gradient(180deg, #f8f9fc 0%, #f4f6fa 100%) !important;
+}
+
+:is(.candidate-sidebar, .company-sidebar, .admin-sidebar) {
+  border-right-color: #dce7e9;
+  box-shadow: 8px 0 30px rgba(25, 52, 76, .035);
+}
+
+:is(.candidate-sidebar-link-active, .company-sidebar-link-active, .admin-sidebar-link-active) {
+  background: linear-gradient(135deg, #e8f8f7, #edf5fb) !important;
+  color: #087c79 !important;
+}
+
+:is(.candidate-sidebar-link, .company-sidebar-link, .admin-sidebar-link) {
+  border-radius: 10px;
+  font-family: "DM Sans", sans-serif;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+
+:is(.candidate-sidebar-link, .company-sidebar-link, .admin-sidebar-link):hover {
+  transform: translateX(2px);
+}
+
+:is(
+  .candidate-applications-panel,
+  .company-panel,
+  .admin-directory-company-card,
+  .admin-stat-card,
+  .feature-card,
+  .step-card
+) {
+  border-color: #dfe9eb !important;
+  box-shadow: 0 14px 35px rgba(29, 55, 78, .055);
 }
 
 /* Keep the candidate sidebar logout control identical on every candidate route. */
@@ -198,7 +350,7 @@ button {
   color: white;
   font-size: 0.58rem;
 }
-.notification-panel {
+.shell-notification-panel {
   position: absolute;
   right: 0;
   top: 49px;
@@ -209,17 +361,17 @@ button {
   border: 1px solid #111;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.16);
 }
-.notification-head {
+.shell-notification-head {
   padding: 17px;
   display: flex;
   justify-content: space-between;
   border-bottom: 1px solid #ccc;
 }
-.notification-head span {
+.shell-notification-head span {
   color: #666;
   font-size: 0.72rem;
 }
-.notification-panel > button {
+.shell-notification-panel > button {
   width: 100%;
   padding: 16px 18px;
   border: 0;
@@ -227,32 +379,32 @@ button {
   background: #f1f1ed;
   text-align: left;
 }
-.notification-panel > button.read {
+.shell-notification-panel > button.read {
   background: white;
 }
-.notification-panel > button strong,
-.notification-panel > button span,
-.notification-panel > button small {
+.shell-notification-panel > button strong,
+.shell-notification-panel > button span,
+.shell-notification-panel > button small {
   display: block;
 }
-.notification-panel > button span {
+.shell-notification-panel > button span {
   margin: 5px 0 8px;
   color: #444;
   font-size: 0.78rem;
   line-height: 1.45;
 }
-.notification-panel > button small {
+.shell-notification-panel > button small {
   color: #888;
   font-size: 0.62rem;
 }
-.notification-empty {
+.shell-notification-empty {
   margin: 0;
   padding: 35px 18px;
   text-align: center;
   color: #777;
   font-size: 0.8rem;
 }
-.notification-error {
+.shell-notification-error {
   margin: 0;
   padding: 12px 16px;
   border-bottom: 1px solid #111;
@@ -1129,4 +1281,447 @@ button {
   .section-heading {
     align-items: start;
   }
+}
+
+/* =========================================================
+   UNIFIED PORTAL SHELL
+   Sidebar and content always use the same responsive width.
+   ========================================================= */
+:root {
+  --portal-blue: #285df5;
+  --portal-blue-dark: #1646d8;
+  --portal-blue-soft: #edf3ff;
+  --portal-red: #f04444;
+  --portal-sidebar-width: 250px;
+}
+
+:is(.candidate-sidebar, .company-sidebar) {
+  width: var(--portal-sidebar-width) !important;
+  min-width: var(--portal-sidebar-width) !important;
+  height: 100dvh !important;
+  inset: 0 auto 0 0 !important;
+  z-index: 1000 !important;
+  font-family: "DM Sans", sans-serif !important;
+}
+
+.admin-sidebar {
+  width: var(--portal-sidebar-width) !important;
+  min-width: var(--portal-sidebar-width) !important;
+  height: 100dvh !important;
+  top: 0 !important;
+  flex: 0 0 var(--portal-sidebar-width) !important;
+  font-family: "DM Sans", sans-serif !important;
+}
+
+:is(
+  .candidate-dashboard-main,
+  .candidate-page,
+  .candidate-applications-main,
+  .candidate-interviews-main,
+  .candidate-browse-page,
+  .candidate-profile-main,
+  .saved-jobs-main,
+  .candidate-settings-main,
+  .candidate-message-main,
+  .candidate-utility-main,
+  .company-main,
+  .company-application-main,
+  .company-interviews-main,
+  .company-profile-main,
+  .posted-jobs-main,
+  .company-message-main
+) {
+  width: auto !important;
+  min-width: 0 !important;
+  margin-left: var(--portal-sidebar-width) !important;
+}
+
+:is(
+  .candidate-sidebar-link,
+  .company-sidebar-link,
+  .admin-sidebar-link
+) {
+  min-height: 46px;
+  color: #52627a !important;
+  font-family: "DM Sans", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+}
+
+:is(
+  .candidate-sidebar-link:hover,
+  .company-sidebar-link:hover,
+  .admin-sidebar-link:hover
+) {
+  color: var(--portal-blue) !important;
+  background: #f3f6ff !important;
+}
+
+:is(
+  .candidate-sidebar-link-active,
+  .company-sidebar-link-active,
+  .admin-sidebar-link-active
+) {
+  color: #fff !important;
+  background: linear-gradient(135deg, var(--portal-blue), #3979ff) !important;
+  box-shadow: 0 8px 20px rgba(40, 93, 245, .2) !important;
+}
+
+:is(.candidate-sidebar-link-active, .company-sidebar-link-active)::before {
+  background: var(--portal-blue-dark) !important;
+}
+
+:is(
+  .candidate-sidebar-link-badge,
+  .company-sidebar-link-badge,
+  .admin-sidebar-badge
+) {
+  border: 2px solid #fff !important;
+  background: var(--portal-red) !important;
+  color: #fff !important;
+}
+
+:is(.candidate-sidebar-nav, .company-sidebar-nav, .admin-sidebar-navigation) {
+  scrollbar-width: none;
+}
+:is(.candidate-sidebar-nav, .company-sidebar-nav, .admin-sidebar-navigation)::-webkit-scrollbar { display: none; }
+
+@media (max-width: 1100px) {
+  :root { --portal-sidebar-width: 220px; }
+}
+
+@media (max-width: 768px) {
+  :root { --portal-sidebar-width: 72px; }
+
+  .admin-sidebar {
+    padding: 14px 8px !important;
+  }
+
+  .admin-sidebar-logo {
+    justify-content: center;
+    padding-inline: 0 !important;
+  }
+
+  :is(
+    .admin-sidebar-logo .brand-logo-copy,
+    .admin-sidebar-section-label,
+    .admin-sidebar-link span,
+    .admin-sidebar-insight,
+    .admin-sidebar-logout span,
+    .admin-sidebar-badge
+  ) { display: none !important; }
+
+  :is(.admin-sidebar-link, .admin-sidebar-logout) {
+    justify-content: center !important;
+    padding-inline: 0 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  :root { --portal-sidebar-width: 64px; }
+}
+
+/* Red is reserved for notification attention and destructive actions. */
+.notification-button {
+  border-color: #dbe3f0 !important;
+  background: #fff !important;
+  color: #506078 !important;
+}
+.notification-button:hover { border-color: #9ab5ff !important; color: var(--portal-blue) !important; }
+.notification-button > span {
+  border: 2px solid #fff;
+  background: var(--portal-red) !important;
+  color: #fff !important;
+  box-shadow: 0 3px 8px rgba(240, 68, 68, .26);
+}
+.shell-notification-panel {
+  border-color: #dbe5f5 !important;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 55px rgba(28, 59, 112, .18);
+}
+.shell-notification-panel > button { background: #f5f8ff; }
+.shell-notification-panel > button.read { background: #fff; }
+.shell-notification-head { border-bottom-color: #e5ebf5; }
+.shell-notification-head span { color: var(--portal-red); font-weight: 750; }
+
+/* Sidebar branding and route loading stay pixel-stable across every portal. */
+:is(.candidate-sidebar-logo, .company-sidebar-logo, .admin-sidebar-logo) {
+  width: 100% !important;
+  height: 76px !important;
+  min-height: 76px !important;
+  margin: 0 !important;
+  padding: 0 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  border-bottom: 1px solid #e3ebf5 !important;
+}
+
+:is(.candidate-sidebar-logo, .company-sidebar-logo, .admin-sidebar-logo) .brand-logo {
+  width: 100%;
+}
+
+:is(.candidate-sidebar-logo, .company-sidebar-logo, .admin-sidebar-logo) .brand-logo-mark {
+  width: 42px;
+  height: 42px;
+}
+
+:is(.candidate-sidebar-link, .company-sidebar-link, .admin-sidebar-link):hover {
+  transform: none !important;
+}
+
+.admin-sidebar { padding: 0 !important; }
+.admin-sidebar-navigation { padding: 22px 14px !important; margin: 0 !important; overflow-y: auto; }
+.admin-sidebar-logout { width: calc(100% - 28px) !important; margin: 14px !important; }
+
+.portal-route-loading {
+  width: 100% !important;
+  min-height: calc(100dvh - 76px) !important;
+  margin: 0 !important;
+  padding: 28px !important;
+  background: linear-gradient(145deg, #f8fbff, #eef6ff) !important;
+  color: #52627a !important;
+}
+
+@media (max-width: 768px) {
+  :is(.candidate-sidebar-logo, .company-sidebar-logo, .admin-sidebar-logo) {
+    height: 70px !important;
+    min-height: 70px !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+  :is(.candidate-sidebar-logo, .company-sidebar-logo, .admin-sidebar-logo) .brand-logo {
+    width: auto;
+  }
+  :is(.candidate-sidebar-logo, .company-sidebar-logo, .admin-sidebar-logo) .brand-logo-copy {
+    display: none !important;
+  }
+  :is(.candidate-sidebar-logo, .company-sidebar-logo, .admin-sidebar-logo) .brand-logo-mark {
+    width: 42px;
+    height: 42px;
+  }
+  .portal-route-loading { min-height: calc(100dvh - 70px) !important; padding: 18px !important; }
+}
+
+/* =========================================================
+   PORTAL CONSISTENCY CORRECTIONS
+   A page root never owns the sidebar offset; only its main does.
+   ========================================================= */
+:is(
+  .company-dashboard,
+  .company-application-page,
+  .company-interviews-page,
+  .company-profile-layout,
+  .posted-jobs-page,
+  .company-message-page,
+  .candidate-dashboard,
+  .candidate-applications-page,
+  .candidate-interviews-page,
+  .candidate-browse-layout,
+  .candidate-profile-page,
+  .user-resume-page,
+  .saved-jobs-page,
+  .candidate-settings-page,
+  .candidate-message-page
+) {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+}
+
+:is(
+  .company-dashboard,
+  .company-application-page,
+  .company-interviews-page,
+  .company-profile-layout,
+  .posted-jobs-page,
+  .company-message-page,
+  .candidate-dashboard,
+  .candidate-applications-page,
+  .candidate-interviews-page,
+  .candidate-browse-layout,
+  .candidate-profile-page,
+  .user-resume-page,
+  .saved-jobs-page,
+  .candidate-settings-page,
+  .candidate-message-page,
+  .admin-dashboard-layout,
+  .admin-reports-layout
+),
+:is(
+  .company-dashboard,
+  .company-application-page,
+  .company-interviews-page,
+  .company-profile-layout,
+  .posted-jobs-page,
+  .company-message-page,
+  .candidate-dashboard,
+  .candidate-applications-page,
+  .candidate-interviews-page,
+  .candidate-browse-layout,
+  .candidate-profile-page,
+  .user-resume-page,
+  .saved-jobs-page,
+  .candidate-settings-page,
+  .candidate-message-page,
+  .admin-dashboard-layout,
+  .admin-reports-layout
+) * {
+  font-family: "DM Sans", sans-serif !important;
+}
+
+:is(.company-header, .candidate-shared-header, .candidate-dashboard-topbar, .admin-header) {
+  min-height: 76px !important;
+  padding: 0 28px !important;
+  border-bottom: 1px solid #e1e9f4 !important;
+  background: rgba(255, 255, 255, .96) !important;
+}
+
+:is(
+  .company-content,
+  .company-application-content,
+  .company-interviews-content,
+  .company-profile-page,
+  .posted-jobs-content,
+  .candidate-dashboard-content,
+  .candidate-applications-content,
+  .candidate-interviews-content,
+  .candidate-browse-page,
+  .candidate-profile-content,
+  .candidate-resume-content,
+  .saved-jobs-content,
+  .candidate-settings-content,
+  .admin-dashboard-content,
+  .admin-reports-content
+) {
+  padding: 28px !important;
+}
+
+/* Feature areas use blue/white surfaces; black remains available for text. */
+:is(.company-welcome, .candidate-dashboard-search-section, .landing-success, .landing-cta) {
+  border: 1px solid #d8e5fb !important;
+  background:
+    radial-gradient(circle at 88% 8%, rgba(77, 137, 255, .2), transparent 18rem),
+    linear-gradient(135deg, #eef4ff, #ffffff) !important;
+  color: #101828 !important;
+  box-shadow: 0 16px 38px rgba(40, 93, 245, .1) !important;
+}
+
+:is(.company-welcome, .candidate-dashboard-search-section, .landing-success, .landing-cta)
+  :is(h1, h2, h3, p, span, strong) {
+  color: #101828 !important;
+}
+
+:is(
+  button[class*="primary"],
+  button[class*="submit"],
+  button[class*="apply"],
+  button[class*="save"],
+  a[class*="primary"],
+  .company-approval-banner a,
+  .candidate-resume-analyze-button,
+  .candidate-resume-upload-button,
+  .candidate-dashboard-job-card-footer a,
+  .reports-export-button,
+  .reports-apply-button,
+  .reports-tabs button.active,
+  .interview-card-view,
+  .company-post-actions button:last-child,
+  .posted-jobs-modal-actions button:last-child
+) {
+  border-color: var(--portal-blue) !important;
+  background: linear-gradient(135deg, var(--portal-blue), #3979ff) !important;
+  color: #fff !important;
+}
+
+:is(
+  .candidate-message-row.mine .candidate-message-bubble,
+  .company-message-row.mine .company-message-bubble,
+  .candidate-message-filters button.active,
+  .schedule-interview-type-grid button.active,
+  .candidate-settings-toggle.is-active,
+  .candidate-settings-toggle input:checked + .candidate-settings-toggle-slider
+) {
+  border-color: var(--portal-blue) !important;
+  background: var(--portal-blue) !important;
+  color: #fff !important;
+}
+
+:is(
+  .company-application-list article > div > i,
+  .candidate-resume-file-icon,
+  .candidate-resume-upload-icon,
+  .candidate-resume-number,
+  .candidate-profile-avatar,
+  .candidate-message-avatar-fallback,
+  .admin-sidebar-logo-icon,
+  .admin-sidebar-insight-icon
+) {
+  background: #e7efff !important;
+  color: var(--portal-blue) !important;
+}
+
+:is(
+  .company-application-list article > b > i > small,
+  .report-trend-bar,
+  .report-progress-fill,
+  .candidate-applications-score-bar span,
+  .candidate-applications-progress i.active
+) {
+  background: var(--portal-blue) !important;
+}
+
+@media (max-width: 768px) {
+  :is(.company-header, .candidate-shared-header, .candidate-dashboard-topbar, .admin-header) {
+    min-height: 70px !important;
+    padding: 0 18px !important;
+  }
+
+  :is(
+    .company-content,
+    .company-application-content,
+    .company-interviews-content,
+    .company-profile-page,
+    .posted-jobs-content,
+    .candidate-dashboard-content,
+    .candidate-applications-content,
+    .candidate-interviews-content,
+    .candidate-browse-page,
+    .candidate-profile-content,
+    .candidate-resume-content,
+    .saved-jobs-content,
+    .candidate-settings-content,
+    .admin-dashboard-content,
+    .admin-reports-content
+  ) { padding: 18px !important; }
+}
+
+/* Legacy shared pages also follow the blue/white palette. */
+:is(.nav-cta, .text-button, .search-bar button, .button, .btn) {
+  border-color: var(--portal-blue) !important;
+  background: var(--portal-blue) !important;
+  color: #fff !important;
+}
+.site-footer {
+  border-top: 1px solid #dbe5f5;
+  background: #eaf2ff !important;
+  color: #101828 !important;
+}
+.workspace-head {
+  background: linear-gradient(135deg, #eaf2ff, #fff) !important;
+  color: #101828 !important;
+}
+.workspace-head :is(h1, p, span) { color: #101828 !important; }
+.workspace-tabs a.active,
+.profile-module-nav a:hover,
+.profile-module-nav a:focus,
+.admin-company-action button:first-of-type {
+  border-color: var(--portal-blue) !important;
+  background: var(--portal-blue) !important;
+  color: #fff !important;
+}
+.shell-notification-error {
+  border-bottom-color: #fecaca !important;
+  background: #fff1f2 !important;
+  color: #b4233b !important;
 }

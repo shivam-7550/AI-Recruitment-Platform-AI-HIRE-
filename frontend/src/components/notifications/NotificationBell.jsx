@@ -103,10 +103,19 @@ export default function NotificationBell({
       }
     }
 
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        onClose?.();
+      }
+    }
+
     document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
 
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [onClose]);
 

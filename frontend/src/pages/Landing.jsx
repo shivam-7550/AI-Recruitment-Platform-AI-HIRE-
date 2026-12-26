@@ -1,130 +1,158 @@
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, BarChart3, Bell, BriefcaseBusiness, CalendarDays,
-  FileSearch, Gauge, Menu, MessageSquare, Search, Settings,
-  ShieldCheck, Sparkles, Target, Users, UserSearch, Zap,
+  ArrowRight, BadgeCheck, BarChart3, BrainCircuit, BriefcaseBusiness,
+  CalendarCheck2, Check, FileSearch, Menu, MessageSquareText, ScanSearch,
+  ShieldCheck, Sparkles, Target, TrendingUp, Upload, UserCheck, Users, WandSparkles,
 } from "lucide-react";
+import BrandLogo from "../components/BrandLogo";
 import "../styles/landing.css";
 
-const features = [
-  [FileSearch, "AI-powered screening", "Automatically screen resumes and rank the best candidates.", "violet"],
-  [Target, "Smart talent matching", "Match candidates to roles using skills, experience and relevance.", "green"],
-  [CalendarDays, "Interview automation", "Organize interviews and keep every hiring stage moving.", "blue"],
-  [ShieldCheck, "Bias-aware hiring", "Support consistent, evidence-based candidate evaluations.", "orange"],
-  [Users, "Collaboration tools", "Review talent together and keep feedback in one workspace.", "red"],
-  [BarChart3, "Advanced analytics", "Understand your pipeline and make smarter hiring decisions.", "indigo"],
+const successStories = [
+  { initials: "AS", name: "Aarav Sharma", role: "Graduate Engineer", detail: "Campus to career", score: "92% match", tone: "cyan" },
+  { initials: "NK", name: "Nisha Kapoor", role: "Data Analyst", detail: "First role secured", score: "89% match", tone: "violet" },
+  { initials: "RM", name: "Rahul Mehta", role: "Product Associate", detail: "Career switch", score: "94% match", tone: "coral" },
 ];
 
-const steps = [
-  [BriefcaseBusiness, "Create a job", "Publish role details and define what great talent looks like."],
-  [FileSearch, "AI screens & matches", "Shortlist applicants using resume analysis and ATS scoring."],
-  [UserSearch, "Review & interview", "Compare candidates, review profiles and conduct interviews."],
-  [ShieldCheck, "Hire & onboard", "Select the strongest candidate and close the role confidently."],
+const intelligence = [
+  [ScanSearch, "Explainable ATS score", "See matched skills, missing keywords and resume-readiness signals—not a mysterious number."],
+  [BrainCircuit, "AI talent matching", "Compare real experience and skills against the role requirements in seconds."],
+  [WandSparkles, "Resume improvement", "Get practical suggestions that strengthen clarity without inventing experience."],
+  [ShieldCheck, "Human-led decisions", "AI supports the review. Recruiters stay responsible for every hiring decision."],
+  [CalendarCheck2, "Interview workflow", "Move shortlisted candidates into structured interviews without losing context."],
+  [BarChart3, "Hiring intelligence", "Understand applications, stage movement and team activity from one workspace."],
+];
+
+const journey = [
+  [Upload, "Build your profile", "Upload a resume and let AI-Hire organize your career evidence."],
+  [Target, "Discover strong matches", "Find roles aligned with your skills, goals and experience."],
+  [MessageSquareText, "Connect and interview", "Stay updated, talk to recruiters and manage every interview."],
+  [BadgeCheck, "Celebrate the offer", "Track progress from application to your next career milestone."],
 ];
 
 function Landing() {
   return (
     <div className="landing-page">
       <header className="landing-nav">
-        <Link className="landing-brand" to="/"><Sparkles size={20} /> Hireline</Link>
+        <Link className="landing-brand" to="/" aria-label="AI-Hire home"><BrandLogo context="Intelligent hiring platform" /></Link>
         <nav aria-label="Main navigation">
-          <a href="#product">Product</a><a href="#solutions">Solutions</a>
-          <a href="#process">How it works</a>
-          <a href="#about">About us</a>
+          <a href="#intelligence">AI intelligence</a>
+          <a href="#success">Success stories</a>
+          <a href="#journey">How it works</a>
         </nav>
         <div className="landing-nav-actions">
-          <Link className="plain-link" to="/login">Log in</Link>
-          <Link className="black-button compact" to="/register/candidate">Get started free</Link>
+          <Link className="landing-login" to="/login">Log in</Link>
+          <Link className="landing-button small" to="/register/candidate">Get started <ArrowRight /></Link>
         </div>
-        <button className="mobile-menu" type="button" aria-label="Open navigation"><Menu /></button>
+        <button className="landing-menu" type="button" aria-label="Open navigation"><Menu /></button>
       </header>
 
       <main>
-        <section className="landing-hero" id="product">
+        <section className="landing-hero">
           <div className="hero-copy">
-            <div className="hero-pill"><Sparkles size={13} /> AI-powered recruitment platform</div>
-            <h1>Hire Smarter.<br />Build Stronger Teams.</h1>
-            <p>AI-powered screening, intelligent matching and automated workflows to help you find the right talent—faster.</p>
+            <div className="hero-kicker"><Sparkles /> AI that connects talent with opportunity</div>
+            <h1>Your skills.<br /><span>The right opportunity.</span><br />One smarter journey.</h1>
+            <p>AI-Hire brings candidates and hiring teams together with explainable ATS scoring, intelligent job matching and a clear recruitment workflow.</p>
             <div className="hero-actions">
-              <Link className="black-button" to="/register/company">Start hiring for free <ArrowRight size={16} /></Link>
-              <Link className="outline-button" to="/register/candidate">Find your next role</Link>
+              <Link className="landing-button" to="/register/candidate">Find your next role <ArrowRight /></Link>
+              <Link className="landing-button secondary" to="/register/company">Start hiring talent</Link>
             </div>
-            <div className="hero-benefits">
-              <span><FileSearch /> AI screening</span><span><Target /> Smart matching</span>
-              <span><ShieldCheck /> Fair evaluation</span><span><Zap /> Save time</span>
+            <div className="hero-proof">
+              <span><Check /> Transparent matching</span>
+              <span><Check /> Human-reviewed hiring</span>
+              <span><Check /> Candidate-first experience</span>
             </div>
           </div>
-          <DashboardPreview />
-        </section>
 
-        <section className="trust-strip" aria-label="Platform benefits">
-          <p>Built for modern, fast-growing teams</p>
-          <div><strong>Startups</strong><strong>Agencies</strong><strong>Enterprises</strong><strong>Remote teams</strong><strong>Universities</strong></div>
-        </section>
-
-        <section className="feature-section" id="solutions">
-          <div className="section-copy">
-            <span>Why Hireline?</span><h2>Everything you need to hire the best talent</h2>
-            <p>From intelligent screening to interview coordination, Hireline helps teams discover and evaluate the right people with clarity.</p>
-            <a href="#process">Explore the process <ArrowRight size={15} /></a>
+          <div className="hero-visual">
+            <img src="/ai-hire-success-hero.jpg" alt="Students and professionals celebrating new job opportunities through AI-powered hiring" fetchPriority="high" decoding="async" />
+            <div className="hero-match-card">
+              <div><BrainCircuit /><span><small>AI role match</small><strong>Excellent fit</strong></span></div>
+              <b>94%</b>
+              <i><span /></i>
+              <p><BadgeCheck /> Skills and experience verified</p>
+            </div>
+            <div className="hero-hired-card"><UserCheck /><span><strong>Offer accepted!</strong><small>Career milestone unlocked</small></span></div>
           </div>
-          <div className="feature-grid">
-            {features.map(([Icon, title, text, color]) => (
-              <article className="feature-card" key={title}>
-                <div className={`feature-icon ${color}`}><Icon /></div><h3>{title}</h3><p>{text}</p>
+        </section>
+
+        <section className="landing-signal-bar" aria-label="AI-Hire platform highlights">
+          <div><BrainCircuit /><span><strong>AI-assisted</strong><small>Evidence-based matching</small></span></div>
+          <div><FileSearch /><span><strong>ATS-ready</strong><small>Resume clarity insights</small></span></div>
+          <div><Users /><span><strong>Built for everyone</strong><small>Students, professionals and teams</small></span></div>
+          <div><ShieldCheck /><span><strong>Human-first</strong><small>People make final decisions</small></span></div>
+        </section>
+
+        <section className="landing-intelligence" id="intelligence">
+          <div className="section-heading">
+            <p><Sparkles /> Recruitment intelligence</p>
+            <h2>AI insights that are useful,<br />clear and responsible.</h2>
+            <span>Move beyond keyword-only hiring. AI-Hire gives both sides the context they need to take the next confident step.</span>
+          </div>
+          <div className="intelligence-grid">
+            {intelligence.map(([Icon, title, description], index) => (
+              <article key={title} className={`intelligence-card intelligence-card-${index + 1}`}>
+                <div><Icon /></div><small>0{index + 1}</small><h3>{title}</h3><p>{description}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section className="process-section" id="process">
-          <div className="center-heading"><span>How it works</span><h2>Hire in 4 simple steps</h2></div>
-          <div className="steps-grid">
-            {steps.map(([Icon, title, text], index) => (
-              <article className="step-card" key={title}>
-                <div className="step-icon"><Icon /></div><div className="step-title"><b>{index + 1}</b><h3>{title}</h3></div><p>{text}</p>
+        <section className="landing-success" id="success">
+          <div className="success-copy">
+            <p className="section-label"><TrendingUp /> Career momentum</p>
+            <h2>From “applied” to<br /><span>“you’re hired!”</span></h2>
+            <p>Every successful hire begins with a fair chance to be understood. Candidate profiles surface relevant evidence so recruiters can focus on potential—not formatting.</p>
+            <ul>
+              <li><BadgeCheck /> Role-specific match explanation</li>
+              <li><BadgeCheck /> Actionable resume feedback</li>
+              <li><BadgeCheck /> Application and interview updates</li>
+            </ul>
+          </div>
+          <div className="success-board">
+            <header><div><span className="live-dot" /> Recent career wins</div><small>Success showcase</small></header>
+            {successStories.map((story) => (
+              <article key={story.name}>
+                <i className={story.tone}>{story.initials}</i>
+                <span><strong>{story.name}</strong><small>{story.role} · {story.detail}</small></span>
+                <em><BadgeCheck /> Hired</em><b>{story.score}</b>
               </article>
+            ))}
+            <footer><Sparkles /><span><strong>Better signals. Better conversations.</strong><small>AI assists; people connect.</small></span></footer>
+          </div>
+        </section>
+
+        <section className="landing-journey" id="journey">
+          <div className="section-heading centered">
+            <p><BriefcaseBusiness /> Your hiring journey</p>
+            <h2>Four clear steps to the next opportunity</h2>
+          </div>
+          <div className="journey-grid">
+            {journey.map(([Icon, title, description], index) => (
+              <article key={title}><span>0{index + 1}</span><div><Icon /></div><h3>{title}</h3><p>{description}</p></article>
             ))}
           </div>
         </section>
 
-        <section className="results-section" id="about">
-          <div className="metric"><Gauge /><strong>70%</strong><b>Faster hiring</b><span>Reduce time-to-hire with focused workflows.</span></div>
-          <div className="metric"><Target /><strong>90%</strong><b>Better matches</b><span>Connect candidates with relevant roles.</span></div>
-          <div className="metric"><Users /><strong>500+</strong><b>Teams supported</b><span>Designed for growing hiring teams.</span></div>
-          <div className="metric"><BriefcaseBusiness /><strong>10K+</strong><b>Applications</b><span>Candidate journeys managed clearly.</span></div>
-          <blockquote><span>“</span><p>Hireline brings jobs, applicants and team decisions into one simple workspace. We spend less time managing and more time hiring.</p><footer><div className="quote-avatar">SS</div><div><strong>Shivam Shukla</strong><small>Hiring team</small></div></footer></blockquote>
+        <section className="landing-ai-note">
+          <div className="ai-note-icon"><BrainCircuit /></div>
+          <div><p>Responsible AI note</p><h2>Technology should widen opportunity—not make the final call.</h2></div>
+          <p>AI-Hire uses explainable job-related signals to support candidates and recruiters. Match scores and suggestions are decision support, always subject to human review.</p>
         </section>
 
         <section className="landing-cta">
-          <div><h2>Ready to transform<br />your hiring?</h2><p>Join Hireline and build stronger teams with a clearer recruitment workflow.</p></div>
-          <div><Link className="black-button" to="/register/company">Start hiring for free <ArrowRight size={16} /></Link><Link className="outline-button" to="/register/candidate">Join as candidate</Link></div>
+          <div><p>Ready for what’s next?</p><h2>Find talent. Find work.<br />Move forward with clarity.</h2></div>
+          <div><Link className="landing-button light" to="/register/candidate">Create candidate account <ArrowRight /></Link><Link className="landing-button ghost" to="/register/company">Join as an employer</Link></div>
         </section>
       </main>
 
       <footer className="landing-footer">
-        <Link className="landing-brand" to="/"><Sparkles size={18} /> Hireline</Link>
-        <nav><a href="#product">Product</a><a href="#solutions">Solutions</a><a href="#process">Process</a><Link to="/jobs">Jobs</Link></nav>
-        <span>© 2026 Hireline</span>
+        <Link to="/"><BrandLogo context="Intelligent hiring platform" /></Link>
+        <p>AI-powered matching. Human-centered hiring.</p>
+        <nav><a href="#intelligence">AI intelligence</a><a href="#success">Success</a><a href="#journey">Process</a></nav>
+        <span>© 2026 AI-Hire</span>
       </footer>
     </div>
   );
-}
-
-function DashboardPreview() {
-  return <div className="preview-shell" aria-label="Hireline dashboard preview">
-    <aside><strong><Sparkles size={15} /> Hireline</strong>
-      {[Gauge, BriefcaseBusiness, Users, CalendarDays, MessageSquare, BarChart3, Settings].map((Icon, i) => <div className={i === 0 ? "active" : ""} key={i}><Icon />{["Dashboard", "Jobs", "Candidates", "Interviews", "Messages", "Analytics", "Settings"][i]}</div>)}
-    </aside>
-    <div className="preview-main">
-      <header><div><h3>Good morning, Shivam! 👋</h3><p>Here’s what’s happening with your hiring today.</p></div><span><Search /><Bell /></span></header>
-      <div className="preview-stats">{[["28", "Open jobs"], ["342", "Candidates"], ["56", "Interviews"], ["12", "Offers made"]].map(([value, label]) => <article key={label}><strong>{value}</strong><span>{label}</span><small>↑ Active this week</small></article>)}</div>
-      <div className="preview-panels">
-        <article><h4>AI match overview</h4><div className="match-chart"><div><strong>87%</strong><small>Excellent match</small></div></div><p><i /> Excellent <b>87%</b></p><p><i /> Good <b>10%</b></p><p><i /> Average <b>3%</b></p></article>
-        <article><h4>Top candidates <small>View all</small></h4>{[["AJ", "Aarav Joshi", "96%"], ["NP", "Neha Patel", "92%"], ["RK", "Riya Kapoor", "90%"], ["DS", "Dev Sharma", "88%"]].map(([initials, name, score]) => <div className="candidate-row" key={name}><i>{initials}</i><span><b>{name}</b><small>Product candidate</small></span><em>{score}</em></div>)}</article>
-      </div>
-    </div>
-  </div>;
 }
 
 export default Landing;

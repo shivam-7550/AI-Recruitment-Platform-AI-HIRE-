@@ -63,22 +63,14 @@ export default function CandidateBrowseJobs() {
   const [submittingApplication, setSubmittingApplication] = useState(false);
 
   // ==========================================
-  // Authentication
-  // ==========================================
-
-  if (!session) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (session.role !== "User") {
-    return <Navigate to={`/${session.role.toLowerCase()}/dashboard`} replace />;
-  }
-
-  // ==========================================
   // Load Data
   // ==========================================
 
   useEffect(() => {
+    if (session?.role !== "User") {
+      return undefined;
+    }
+
     let mounted = true;
 
     async function loadData() {
@@ -352,6 +344,14 @@ export default function CandidateBrowseJobs() {
   // ==========================================
   // Render
   // ==========================================
+
+  if (!session) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (session.role !== "User") {
+    return <Navigate to={`/${session.role.toLowerCase()}/dashboard`} replace />;
+  }
 
   return (
     <div className="candidate-browse-layout">

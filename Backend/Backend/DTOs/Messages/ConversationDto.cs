@@ -9,6 +9,9 @@ public class ConversationDto
     public Guid CandidateId { get; set; }
 
     public string CandidateName { get; set; } = string.Empty;
+    public string? CandidateProfileImage { get; set; }
+    public string CompanyName { get; set; } = string.Empty;
+    public string? CompanyLogoUrl { get; set; }
 
     public Guid ApplicationId { get; set; }
 

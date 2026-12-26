@@ -1,4 +1,3 @@
-import { NavLink, useNavigate } from "react-router-dom";
 import {
   Bookmark,
   BriefcaseBusiness,
@@ -6,24 +5,20 @@ import {
   FileText,
   LogOut,
   MessageSquare,
-  Search,
   Settings,
   Upload,
   UserRound,
 } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
 
 import "../../styles/CandidatesCSS/CandidateSidebar.css";
+import BrandLogo from "../BrandLogo";
 
 const NAVIGATION_ITEMS = [
   {
     label: "Dashboard",
     path: "/user/dashboard",
     icon: BriefcaseBusiness,
-  },
-  {
-    label: "Browse Jobs",
-    path: "/user/browse-jobs",
-    icon: Search,
   },
   {
     label: "My Applications",
@@ -83,7 +78,7 @@ export default function CandidateSidebar() {
 
       <div className="candidate-sidebar-logo">
         <NavLink to="/user/dashboard">
-          <strong>AI-HIRE</strong>
+          <BrandLogo context="Career intelligence" />
         </NavLink>
       </div>
 

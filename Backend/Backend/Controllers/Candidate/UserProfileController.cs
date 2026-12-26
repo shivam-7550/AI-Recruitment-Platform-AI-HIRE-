@@ -8,7 +8,7 @@ namespace Backend.Controllers.Candidate;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "User")]
+[Authorize(Roles = "User,Admin")]
 public sealed class UserProfileController : ControllerBase
 {
     private readonly IUserProfileService _userProfileService;

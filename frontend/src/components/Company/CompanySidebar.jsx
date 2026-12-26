@@ -5,12 +5,11 @@ import {
   FileText,
   LogOut,
   MessageSquare,
-  Plus,
-  Settings,
   UserRound,
 } from "lucide-react";
 
 import "../../styles/CompanyCSS/CompanySidebar.css";
+import BrandLogo from "../BrandLogo";
 
 const NAVIGATION_ITEMS = [
   {
@@ -75,7 +74,7 @@ export default function CompanySidebar() {
       ================================= */}
       <div className="company-sidebar-logo">
         <NavLink to="/company/dashboard">
-          <strong>HireLine</strong>
+          <BrandLogo context="Recruiter workspace" />
         </NavLink>
       </div>
 

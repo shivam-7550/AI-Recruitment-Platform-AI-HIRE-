@@ -1,3 +1,5 @@
+import { publishProfile } from "./profileStore";
+
 const API_ROOT = "/api";
 
 // =========================================================
@@ -60,7 +62,8 @@ export async function api(path, options = {}, allowRefresh = true) {
   const token =
     currentSession?.token ||
     currentSession?.accessToken ||
-    currentSession?.jwtToken;
+    currentSession?.jwtToken ||
+    sessionStorage.getItem("accessToken");
 
   const headers = new Headers(options.headers || {});
 
@@ -213,15 +216,17 @@ export const candidateApi = {
   // PROFILE
   // =======================================================
 
-  profile: () => api("/UserProfile"),
+  profile: async () => publishProfile("User", await api("/UserProfile")),
 
-  updateProfile: (data) =>
-    api("/UserProfile", {
+  updateProfile: async (data) => {
+    const updated = await api("/UserProfile", {
       method: "PUT",
       body: JSON.stringify(data),
-    }),
+    });
+    return publishProfile("User", { ...data, ...(updated || {}) });
+  },
 
-  uploadPhoto: (file) => {
+  uploadPhoto: async (file) => {
     if (!file) {
       throw new Error("Please select a photo.");
     }
@@ -230,10 +235,12 @@ export const candidateApi = {
 
     form.append("photo", file);
 
-    return api("/UserProfile/photo", {
+    const uploaded = await api("/UserProfile/photo", {
       method: "POST",
       body: form,
     });
+    const photoUrl = typeof uploaded === "string" ? uploaded : uploaded?.photoUrl || uploaded?.url;
+    return publishProfile("User", { ...(uploaded && typeof uploaded === "object" ? uploaded : {}), photoUrl });
   },
 
   // =======================================================
@@ -243,6 +250,9 @@ export const candidateApi = {
   resume: () => api("/Resume"),
 
   analyzeResume: (resumeId) => api(`/Resume/${resumeId}/analysis`),
+
+  runResumeCoach: (resumeId) =>
+    api(`/Resume/${resumeId}/coach`, { method: "POST" }),
 
   uploadResume: (file) => {
     if (!file) {
@@ -347,19 +357,21 @@ export const companyApi = {
   // COMPANY PROFILE
   // =======================================================
 
-  byUser: (userId) => api(`/Company/user/${userId}`),
+  byUser: async (userId) => publishProfile("Company", await api(`/Company/user/${userId}`)),
 
-  create: (data) =>
-    api("/Company", {
+  create: async (data) =>
+    publishProfile("Company", { ...data, ...(await api("/Company", {
       method: "POST",
       body: JSON.stringify(data),
-    }),
+    })) }),
 
-  update: (id, data) =>
-    api(`/Company/${id}`, {
+  update: async (id, data) => {
+    const updated = await api(`/Company/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
-    }),
+    });
+    return publishProfile("Company", { ...data, ...(updated || {}), id });
+  },
 
   // =======================================================
   // APPLICATIONS FOR ONE JOB
@@ -446,6 +458,11 @@ export const companyApi = {
 
   analyzeCandidateWithAI: (applicationId) =>
     api(`/Application/${applicationId}/ai-analysis`, {
+      method: "POST",
+    }),
+
+  runMatchIntelligence: (applicationId) =>
+    api(`/Application/${applicationId}/match-intelligence`, {
       method: "POST",
     }),
 
@@ -637,6 +654,27 @@ export const interviewApi = {
 // =========================================================
 
 export const adminApi = {
+  profile: async () => {
+    const result = await api("/UserProfile");
+    return publishProfile("Admin", {
+      ...result,
+      designation: result?.professionalHeadline || result?.currentJobTitle,
+    });
+  },
+
+  updateProfile: async (data) => {
+    const payload = { ...data, professionalHeadline: data.designation };
+    const updated = await api("/UserProfile", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return publishProfile("Admin", {
+      ...payload,
+      ...(updated || {}),
+      designation: updated?.professionalHeadline || data.designation,
+    });
+  },
+
   // -------------------------------------------------------
   // COMPANIES
   // -------------------------------------------------------

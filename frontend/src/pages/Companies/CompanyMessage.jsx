@@ -288,8 +288,14 @@ export default function CompanyMessage() {
   const role = session?.role;
 
   const userId =
+    session?.id ||
     session?.userId ||
-    tokenUserId(session?.token || session?.accessToken || session?.jwtToken);
+    tokenUserId(
+      session?.token ||
+        session?.accessToken ||
+        session?.jwtToken ||
+        sessionStorage.getItem("accessToken"),
+    );
 
   const [searchParams, setSearchParams] = useSearchParams();
 

@@ -7,6 +7,7 @@ import {
   Sparkles,
   Upload,
   AlertCircle,
+  BrainCircuit,
   RefreshCw,
 } from "lucide-react";
 
@@ -155,7 +156,7 @@ export default function CandidateResume() {
       setError("");
       setMessage("");
 
-      const result = await candidateApi.analyzeResume(resumeId);
+      const result = await candidateApi.runResumeCoach(resumeId);
 
       setAtsResult({
         atsScore: Number(result?.atsScore || 0),
@@ -165,12 +166,17 @@ export default function CandidateResume() {
         suggestions: result?.suggestions || [],
         summary: result?.summary || "",
         analysisMode: result?.analysisMode || "AI",
+        agentName: result?.agentName || "AI-Hire Resume Coach",
+        readinessBand: result?.readinessBand || "",
+        sectionBreakdown: result?.sectionBreakdown || [],
+        topPriorities: result?.topPriorities || [],
+        accuracyNotice: result?.accuracyNotice || "",
       });
 
       setMessage(
         result?.analysisMode === "Local"
           ? "Resume analysis completed with the built-in review. AI quota is currently unavailable."
-          : "AI resume analysis completed.",
+          : "AI-Hire Resume Coach analysis completed.",
       );
     } catch (err) {
       setError(err?.message || "Unable to analyze resume.");
@@ -329,8 +335,8 @@ export default function CandidateResume() {
                   </>
                 ) : (
                   <>
-                    <Sparkles />
-                    Analyze resume
+                    <BrainCircuit />
+                    Run Resume Coach
                   </>
                 )}
               </button>
@@ -347,15 +353,15 @@ export default function CandidateResume() {
                 <div>
                   <span className="candidate-resume-eyebrow">
                     {atsResult.analysisMode === "Local"
-                      ? "Resume Analysis · Local Review"
-                      : "AI Analysis"}
+                      ? "AI-Hire Resume Coach · Local insights"
+                      : "AI-Hire Resume Coach · AI insights"}
                   </span>
 
-                  <h2>Your ATS Resume Score</h2>
+                  <h2>Your explainable ATS readiness report</h2>
 
                   <p>
-                    Resume feedback highlights strengths and ways to improve
-                    your profile. The score uses consistent ATS criteria.
+                    The agent checks structure, evidence and readability, then
+                    gives practical suggestions without inventing experience.
                   </p>
                 </div>
 
@@ -387,11 +393,40 @@ export default function CandidateResume() {
                   </h3>
 
                   <p>
-                    Your ATS score is paired with feedback based on the resume
-                    text.
+                    {atsResult.readinessBand || "Your score is paired with evidence-based feedback from the resume text."}
                   </p>
                 </div>
               </div>
+
+              {atsResult.accuracyNotice && (
+                <div className="candidate-resume-accuracy-notice">
+                  <CheckCircle2 />
+                  <div><strong>Truth-first resume guidance</strong><span>{atsResult.accuracyNotice}</span></div>
+                </div>
+              )}
+
+              {atsResult.sectionBreakdown?.length > 0 && (
+                <div className="candidate-resume-section-breakdown">
+                  <div className="candidate-resume-suggestion-title"><BrainCircuit /><h3>ATS section breakdown</h3></div>
+                  <div className="candidate-resume-section-grid">
+                    {atsResult.sectionBreakdown.map((section) => (
+                      <article key={section.key}>
+                        <div><strong>{section.label}</strong><span>{section.weight}% weight</span><b>{Math.round(section.score)}%</b></div>
+                        <i><span style={{ width: `${Math.min(100, Math.max(0, Number(section.score) || 0))}%` }} /></i>
+                        <p>{section.feedback}</p>
+                        {section.evidence?.length > 0 && <small>Found: {section.evidence.join(" · ")}</small>}
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {atsResult.topPriorities?.length > 0 && (
+                <div className="candidate-resume-analysis-card candidate-resume-priorities">
+                  <h3>Your highest-impact improvements</h3>
+                  <ol>{atsResult.topPriorities.map((item, index) => <li key={`${item}-${index}`}><b>{index + 1}</b><span>{item}</span></li>)}</ol>
+                </div>
+              )}
 
               {atsResult.summary && (
                 <div className="candidate-resume-analysis-card">
@@ -504,7 +539,7 @@ export default function CandidateResume() {
                 disabled={analyzing}
               >
                 <RefreshCw />
-                Re-run AI analysis
+                Re-run Resume Coach
               </button>
             </section>
           )}

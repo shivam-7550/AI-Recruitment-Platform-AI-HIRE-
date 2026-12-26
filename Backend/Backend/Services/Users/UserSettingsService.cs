@@ -30,7 +30,7 @@ public sealed class UserSettingsService : IUserSettingsService
 
         if (settings == null)
         {
-            return null;
+            return Map(CreateDefaultSettings(userId));
         }
 
         return Map(settings);

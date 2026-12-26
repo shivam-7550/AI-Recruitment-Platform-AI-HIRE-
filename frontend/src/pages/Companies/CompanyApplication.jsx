@@ -18,6 +18,7 @@ import {
   Phone,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
   Users,
   X,
@@ -596,7 +597,7 @@ function CompanyApplication() {
 
       setError("");
 
-      const result = await companyApi.analyzeCandidateWithAI(applicationId);
+      const result = await companyApi.runMatchIntelligence(applicationId);
 
       const analysis = result?.data || result?.analysis || result;
 
@@ -1429,19 +1430,20 @@ function CompanyApplication() {
                   <div>
                     <span>
                       {aiAnalysis?.analysisMode === "Local"
-                        ? "Local Job Match Review"
-                        : "Gemini AI"}
+                        ? "Evidence engine + local insights"
+                        : "Evidence engine + Gemini insights"}
                     </span>
 
-                    <h4>AI Candidate Analysis</h4>
+                    <h4>AI-Hire Match Intelligence Agent</h4>
                   </div>
 
                   <Sparkles size={19} />
                 </div>
 
                 <p className="company-application-ai-description">
-                  AI evaluates the candidate against the job requirements using
-                  the application details and immutable resume snapshot.
+                  The agent researches the immutable resume and job criteria,
+                  maps evidence, and prepares decision support. It never
+                  shortlists or rejects a candidate automatically.
                 </p>
 
                 <button
@@ -1453,12 +1455,12 @@ function CompanyApplication() {
                   {aiLoading ? (
                     <>
                       <RefreshCw size={16} className="is-spinning" />
-                      Analyzing...
+                      Researching match...
                     </>
                   ) : (
                     <>
                       <Sparkles size={16} />
-                      Analyze with AI
+                      Run Match Intelligence
                     </>
                   )}
                 </button>
@@ -1469,6 +1471,13 @@ function CompanyApplication() {
 
                 {aiAnalysis && (
                   <div className="company-application-ai-result">
+                    <div className="company-application-human-decision-notice">
+                      <ShieldCheck size={18} />
+                      <div>
+                        <strong>Human decision required</strong>
+                        <span>{aiAnalysis.decisionNotice || "AI provides decision support only. HR or a recruiter must make the final shortlist and hiring decision."}</span>
+                      </div>
+                    </div>
                     {/* =======================================
                         AI JOB MATCH SCORE
                     ======================================= */}
@@ -1493,8 +1502,8 @@ function CompanyApplication() {
                           <div>
                             <span>
                               {aiAnalysis.analysisMode === "Local"
-                                ? "Local Job Match Score"
-                                : "AI Job Match Score"}
+                                ? "Evidence-based match score"
+                                : "Evidence-based match score"}
                             </span>
 
                             <strong>
@@ -1512,12 +1521,26 @@ function CompanyApplication() {
 
                             <small>
                               {aiAnalysis.analysisMode === "Local"
-                                ? "Evidence-based requirement comparison"
-                                : "Semantic job-fit assessment"}
+                                ? "Weighted job-requirement comparison"
+                                : `${aiAnalysis.recommendationBand || "Weighted requirement comparison"} · AI semantic insight ${aiAnalysis.semanticInsightScore ?? "—"}%`}
                             </small>
                           </div>
                         </div>
                       )}
+
+                    {normalizeList(aiAnalysis.scoreBreakdown).length > 0 && (
+                      <div className="company-application-agent-breakdown">
+                        <h5>Explainable score breakdown</h5>
+                        {normalizeList(aiAnalysis.scoreBreakdown).map((criterion) => (
+                          <article key={criterion.key || criterion.label}>
+                            <div><strong>{criterion.label}</strong><span>{criterion.weight}% weight</span><b>{Math.round(Number(criterion.score) || 0)}%</b></div>
+                            <i><span style={{ width: `${Math.min(100, Math.max(0, Number(criterion.score) || 0))}%` }} /></i>
+                            <p>{criterion.rationale}</p>
+                            {normalizeList(criterion.evidence).length > 0 && <small>Evidence: {normalizeList(criterion.evidence).join(" · ")}</small>}
+                          </article>
+                        ))}
+                      </div>
+                    )}
 
                     {/* =======================================
                         SUMMARY
@@ -1622,6 +1645,13 @@ function CompanyApplication() {
                             ),
                           )}
                         </ul>
+                      </div>
+                    )}
+
+                    {normalizeList(aiAnalysis.humanReviewChecklist).length > 0 && (
+                      <div className="company-application-ai-block company-application-human-checklist">
+                        <h5>HR / recruiter review checklist</h5>
+                        <ul>{normalizeList(aiAnalysis.humanReviewChecklist).map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
                       </div>
                     )}
                   </div>

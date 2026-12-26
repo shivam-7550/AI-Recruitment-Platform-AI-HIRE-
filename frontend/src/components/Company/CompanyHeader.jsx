@@ -3,6 +3,7 @@ import { ChevronRight, FileText, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { companyApi } from "../../services/api";
+import useRoleProfile from "../../hooks/useRoleProfile";
 import NotificationBell from "../notifications/NotificationBell";
 
 import "../../styles/CompanyCSS/CompanyHeader.css";
@@ -17,6 +18,11 @@ export default function CompanyHeader({
 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const session = JSON.parse(sessionStorage.getItem("user") || "null") || {};
+  const sharedCompany = useRoleProfile("Company", company);
+  const resolvedCompany = company || sharedCompany
+    ? { ...(company || {}), ...(sharedCompany || {}) }
+    : null;
 
   const [showProfile, setShowProfile] = useState(false);
 
@@ -33,19 +39,24 @@ export default function CompanyHeader({
 
   useEffect(() => {
     const syncCompanyForm = window.setTimeout(() => {
-      setCompanyName(company?.companyName || "");
-      setIndustry(company?.industry || "");
+      setCompanyName(resolvedCompany?.companyName || "");
+      setIndustry(resolvedCompany?.industry || "");
     }, 0);
 
     return () => window.clearTimeout(syncCompanyForm);
-  }, [company]);
+  }, [resolvedCompany]);
+
+  useEffect(() => {
+    if (resolvedCompany?.id || !session?.id) return;
+    companyApi.byUser(session.id).then((loaded) => setCompany?.(loaded)).catch(() => {});
+  }, [resolvedCompany?.id, session?.id, setCompany]);
 
   // ==========================================
   // PROFILE SAVE
   // ==========================================
 
   async function handleSaveProfile() {
-    if (!company?.id) {
+    if (!resolvedCompany?.id) {
       return;
     }
 
@@ -53,14 +64,15 @@ export default function CompanyHeader({
     setProfileMessage("");
 
     try {
-      const updated = await companyApi.update(company.id, {
-        ...company,
+      const updated = await companyApi.update(resolvedCompany.id, {
+        ...resolvedCompany,
         companyName: companyName.trim(),
         industry: industry.trim(),
       });
 
-      const nextCompany = updated || {
-        ...company,
+      const nextCompany = {
+        ...resolvedCompany,
+        ...(updated || {}),
         companyName: companyName.trim(),
         industry: industry.trim(),
       };
@@ -93,9 +105,9 @@ export default function CompanyHeader({
   // COMPANY DISPLAY
   // ==========================================
 
-  const displayCompanyName = company?.companyName?.trim() || "Company";
+  const displayCompanyName = resolvedCompany?.companyName?.trim() || session?.companyName?.trim() || "Company";
 
-  const displayIndustry = company?.industry?.trim() || "Industry not specified";
+  const displayIndustry = resolvedCompany?.industry?.trim() || session?.industry?.trim() || "Industry not specified";
 
   const companyInitial = displayCompanyName.charAt(0).toUpperCase();
 
@@ -293,8 +305,8 @@ export default function CompanyHeader({
                       type="button"
                       onClick={() => {
                         setEditingProfile(false);
-                        setCompanyName(company?.companyName || "");
-                        setIndustry(company?.industry || "");
+                        setCompanyName(resolvedCompany?.companyName || "");
+                        setIndustry(resolvedCompany?.industry || "");
                         setProfileMessage("");
                       }}
                     >

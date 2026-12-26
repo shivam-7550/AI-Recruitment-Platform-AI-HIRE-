@@ -69,7 +69,9 @@ public class MessageService : IMessageService
                 ConversationId = x.Id,
                 CandidateId = x.CandidateId,
                 CandidateName = x.Candidate?.Name ?? string.Empty,
-                CandidateProfileImage = null, //x.Candidate?.Profile?.ProfileImageUrl
+                CandidateProfileImage = x.Candidate?.Profile?.PhotoUrl,
+                CompanyName = x.Company?.CompanyName ?? string.Empty,
+                CompanyLogoUrl = x.Company?.LogoUrl,
                 ApplicationId = x.ApplicationId,
                 JobTitle = x.Application?.Job?.Title ?? string.Empty,
                 ApplicationStatus = x.Application?.Status.ToString() ?? string.Empty,
@@ -412,6 +414,9 @@ public class MessageService : IMessageService
             CandidateId = conversation.CandidateId,
             CandidateName = conversation.Candidate?.Name
                             ?? string.Empty,
+            CandidateProfileImage = conversation.Candidate?.Profile?.PhotoUrl,
+            CompanyName = conversation.Company?.CompanyName ?? string.Empty,
+            CompanyLogoUrl = conversation.Company?.LogoUrl,
             ApplicationId = conversation.ApplicationId,
             JobTitle = conversation.Application?.Job?.Title
                        ?? string.Empty,

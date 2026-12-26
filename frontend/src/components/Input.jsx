@@ -1,20 +1,37 @@
 import { useState } from "react";
 import "./../styles/input.css";
 
-function Input({ type = "text", name, placeholder, value, onChange }) {
+function Input({
+  type = "text",
+  name,
+  label,
+  placeholder,
+  value,
+  onChange,
+  error,
+  hint,
+  autoComplete,
+  ...inputProps
+}) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === "password";
 
   return (
     <div className={`input-group ${isPassword ? "password-group" : ""}`}>
+      {label && <label htmlFor={name}>{label}</label>}
       <input
+        id={name}
         className="input-field"
         type={isPassword && showPassword ? "text" : type}
         name={name}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
+        autoComplete={autoComplete}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error || hint ? `${name}-help` : undefined}
         required
+        {...inputProps}
       />
       {isPassword && (
         <button
@@ -35,6 +52,15 @@ function Input({ type = "text", name, placeholder, value, onChange }) {
             </svg>
           )}
         </button>
+      )}
+      {(error || hint) && (
+        <span
+          id={`${name}-help`}
+          className={error ? "input-error" : "input-hint"}
+          role={error ? "alert" : undefined}
+        >
+          {error || hint}
+        </span>
       )}
     </div>
   );

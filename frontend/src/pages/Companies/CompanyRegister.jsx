@@ -1,99 +1,35 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
 import { registerUser } from "../../services/authService";
-
+import AuthShell from "../../components/AuthShell";
 import Input from "../../components/Input";
 import Button from "../../components/Button";
 
-import "../../styles/CompanyCSS/CompanyRegister.css";
-
 function CompanyRegister() {
   const navigate = useNavigate();
-
-  const [registerData, setRegisterData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    role: "Company",
-  });
-
-  const handleChange = (e) => {
-    setRegisterData({
-      ...registerData,
-      [e.target.name]: e.target.value,
-    });
+  const [data, setData] = useState({ name: "", email: "", password: "", role: "Company" });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const change = ({ target }) => { setData((current) => ({ ...current, [target.name]: target.value })); setError(""); };
+  const submit = async (event) => {
+    event.preventDefault(); setError(""); setLoading(true);
+    try { const payload = { ...data, name: data.name.trim(), email: data.email.trim().toLowerCase() }; const result = await registerUser(payload); navigate("/login", { state: { email: payload.email, role: result.role } }); }
+    catch (requestError) { setError(requestError.message || "Registration failed. Please try again."); }
+    finally { setLoading(false); }
   };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    try {
-      const result = await registerUser(registerData);
-
-      alert(result.message);
-
-      if (result.success) {
-        navigate("/login", {
-          state: {
-            email: registerData.email.trim().toLowerCase(),
-            role: result.role,
-          },
-        });
-      }
-    } catch (error) {
-      alert(error.message || "Registration Failed");
-    }
-  };
-
   return (
-    <div className="company-register-container">
-      <div className="company-register-card">
-        <p className="company-eyebrow">Company Registration</p>
-
-        <h1>Create your company account</h1>
-
-        <p className="company-subtitle">Build your hiring workspace.</p>
-
-        <form onSubmit={handleSubmit}>
-          <Input
-            name="name"
-            placeholder="Company Name"
-            value={registerData.name}
-            onChange={handleChange}
-          />
-
-          <Input
-            type="email"
-            name="email"
-            placeholder="Company Email"
-            value={registerData.email}
-            onChange={handleChange}
-          />
-
-          <Input
-            type="password"
-            name="password"
-            placeholder="Create Password"
-            value={registerData.password}
-            onChange={handleChange}
-          />
-
-          <Button text="Register Company" />
-        </form>
-
-        <div className="company-login-link">
-          Already registered?
-          <Link to="/login"> Login</Link>
-        </div>
-
-        <div className="company-registration-switch">
-          Looking for work?{" "}
-          <Link to="/register/candidate">Register as Candidate</Link>
-        </div>
-      </div>
-    </div>
+    <AuthShell eyebrow="Employer workspace" title="Hire with more signal" subtitle="Create your company account to post roles, screen applicants, and manage interviews in one place.">
+      {error && <p className="auth-alert">{error}</p>}
+      <form className="auth-form" onSubmit={submit} noValidate>
+        <Input name="name" label="Company name" placeholder="Your organization" value={data.name} onChange={change} autoComplete="organization" minLength="2" maxLength="120" />
+        <Input type="email" name="email" label="Work email" placeholder="name@company.com" value={data.email} onChange={change} autoComplete="email" />
+        <Input type="password" name="password" label="Create password" placeholder="At least 8 characters" value={data.password} onChange={change} autoComplete="new-password" minLength="8" hint="Use 8+ characters with a mix of letters and numbers." />
+        <Button text="Create company account" loading={loading} />
+      </form>
+      <p className="auth-terms">Company accounts may require administrator approval before jobs can be published.</p>
+      <p className="auth-footer">Already registered? <Link to="/login">Sign in</Link></p>
+      <div className="auth-switch">Looking for work? <Link to="/register/candidate">Candidate signup</Link></div>
+    </AuthShell>
   );
 }
-
 export default CompanyRegister;

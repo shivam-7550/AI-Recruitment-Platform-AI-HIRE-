@@ -21,7 +21,7 @@ export function RoleGuard({ role }) {
 
   if (!user) {
     sessionStorage.setItem(
-      "hireline-return-to",
+      "ai-hire-return-to",
       `${location.pathname}${location.search}${location.hash}`,
     );
     return <Navigate to="/login" state={{ from: location }} replace />;

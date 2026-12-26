@@ -1,10 +1,18 @@
 function key(user) {
-  return `hireline-saved-jobs-${user?.userId || user?.email || "candidate"}`;
+  return `ai-hire-saved-jobs-${user?.userId || user?.id || user?.email || "candidate"}`;
+}
+
+function legacyKey(user) {
+  return `${"hire"}line-saved-jobs-${user?.userId || user?.email || "candidate"}`;
 }
 
 export function localSavedJobIds(user) {
   try {
-    return JSON.parse(localStorage.getItem(key(user)) || "[]");
+    const current = localStorage.getItem(key(user));
+    const legacy = localStorage.getItem(legacyKey(user));
+    const ids = JSON.parse(current || legacy || "[]");
+    if (!current && legacy) localStorage.setItem(key(user), JSON.stringify(ids));
+    return ids;
   } catch {
     return [];
   }

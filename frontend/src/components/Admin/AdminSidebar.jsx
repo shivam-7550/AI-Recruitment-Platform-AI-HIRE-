@@ -6,11 +6,11 @@ import {
   FileText,
   Grid2X2,
   LogOut,
-  ShieldCheck,
   Users,
 } from "lucide-react";
 
 import "../../styles/AdminCSS/AdminSidebar.css";
+import BrandLogo from "../BrandLogo";
 
 export default function AdminSidebar() {
   const navigate = useNavigate();
@@ -42,14 +42,7 @@ export default function AdminSidebar() {
     <>
       <aside className="admin-sidebar">
         <NavLink to="/admin/dashboard" className="admin-sidebar-logo">
-          <div className="admin-sidebar-logo-icon">
-            <ShieldCheck size={22} />
-          </div>
-
-          <div>
-            <strong>HireLine</strong>
-            <span>Admin Panel</span>
-          </div>
+          <BrandLogo context="Platform administration" />
         </NavLink>
 
         <nav className="admin-sidebar-navigation">

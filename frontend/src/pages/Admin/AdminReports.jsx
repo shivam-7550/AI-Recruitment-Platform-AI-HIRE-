@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  Download,
   FileText,
   Filter,
   RefreshCw,
@@ -17,8 +18,9 @@ import {
 } from "lucide-react";
 
 import { adminApi } from "../../services/api";
-import AdminSidebar from "../../components/admin/AdminSidebar";
-import AdminHeader from "../../components/admin/AdminHeader";
+import { downloadAdminReport } from "../../services/reportPdf";
+import AdminSidebar from "../../components/Admin/AdminSidebar";
+import AdminHeader from "../../components/Admin/AdminHeader";
 
 import "../../styles/AdminCSS/AdminReports.css";
 
@@ -325,6 +327,14 @@ export default function AdminReports() {
   const [error, setError] = useState("");
 
   const [query, setQuery] = useState("");
+  const [exporting, setExporting] = useState(false);
+
+  const exportReport = async () => {
+    setExporting(true);
+    try { await downloadAdminReport(report, appliedFrom, appliedTo); }
+    catch (error) { setError(error.message || "Unable to export report."); }
+    finally { setExporting(false); }
+  };
 
   const loadReports = async (from = appliedFrom, to = appliedTo) => {
     try {
@@ -338,6 +348,7 @@ export default function AdminReports() {
       console.error("Failed to load admin reports:", err);
 
       setError(err?.message || "Unable to load reports. Please try again.");
+      setReport(null);
     } finally {
       setLoading(false);
     }
@@ -1172,6 +1183,10 @@ export default function AdminReports() {
               </p>
             </div>
 
+            <div className="reports-header-actions">
+            <button className="reports-refresh-button" onClick={exportReport} disabled={loading || exporting || !report || !!error}>
+              <Download size={17} /> {exporting ? "Exporting..." : "Download PDF"}
+            </button>
             <button
               className="reports-refresh-button"
               onClick={() => loadReports()}
@@ -1181,6 +1196,7 @@ export default function AdminReports() {
 
               {loading ? "Refreshing..." : "Refresh"}
             </button>
+            </div>
           </div>
 
           <div className="reports-filter-card">

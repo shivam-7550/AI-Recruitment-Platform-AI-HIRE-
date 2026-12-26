@@ -29,6 +29,7 @@ export async function registerUser(userData) {
     },
 
     body: JSON.stringify(userData),
+    credentials: "include",
   });
 
   const data = await parseResponse(response);
@@ -53,6 +54,7 @@ export async function loginUser(userData) {
     },
 
     body: JSON.stringify(userData),
+    credentials: "include",
   });
 
   const data = await parseResponse(response);
@@ -67,10 +69,6 @@ export async function loginUser(userData) {
 
   if (data?.token) {
     sessionStorage.setItem("accessToken", data.token);
-  }
-
-  if (data?.refreshToken) {
-    sessionStorage.setItem("refreshToken", data.refreshToken);
   }
 
   // ==========================================
@@ -95,22 +93,9 @@ export async function loginUser(userData) {
 // ==========================================
 
 export async function refreshAccessToken() {
-  const refreshToken = sessionStorage.getItem("refreshToken");
-
-  if (!refreshToken) {
-    throw new Error("Refresh token not found.");
-  }
-
   const response = await fetch(`${BASE_URL}/refresh`, {
     method: "POST",
-
-    headers: {
-      "Content-Type": "application/json",
-    },
-
-    body: JSON.stringify({
-      refreshToken,
-    }),
+    credentials: "include",
   });
 
   const data = await parseResponse(response);
@@ -162,19 +147,10 @@ export async function refreshAccessToken() {
 // ==========================================
 
 export async function logoutUser() {
-  const refreshToken = sessionStorage.getItem("refreshToken");
-
   try {
     await fetch(`${BASE_URL}/logout`, {
       method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-      },
-
-      body: JSON.stringify({
-        refreshToken,
-      }),
+      credentials: "include",
     });
   } finally {
     clearAuthSession();
@@ -189,6 +165,4 @@ export function clearAuthSession() {
   sessionStorage.removeItem("user");
 
   sessionStorage.removeItem("accessToken");
-
-  sessionStorage.removeItem("refreshToken");
 }

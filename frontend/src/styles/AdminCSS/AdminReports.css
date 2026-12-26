@@ -56,6 +56,12 @@
   font-weight: 600;
 }
 
+.reports-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .reports-refresh-button:hover {
   background: #292929;
 }

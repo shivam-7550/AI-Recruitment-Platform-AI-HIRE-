@@ -36,7 +36,14 @@ export default function CompanyInterviews() {
 
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
 
-  const userId = session?.userId || tokenUserId(session?.token);
+  const userId =
+    session?.id ||
+    session?.userId ||
+    tokenUserId(
+      session?.token ||
+        session?.accessToken ||
+        sessionStorage.getItem("accessToken"),
+    );
 
   // =======================================================
   // STATE
@@ -752,10 +759,15 @@ export default function CompanyInterviews() {
 
   if (loading) {
     return (
-      <div className="company-interviews-loading">
-        <div className="company-interviews-spinner" />
-
-        <span>Loading interviews...</span>
+      <div className="company-interviews-page">
+        <CompanySidebar company={company} />
+        <div className="company-interviews-main">
+          <CompanyHeader company={company} setCompany={setCompany} pageTitle="Interviews" pageSubtitle="Schedule, manage and track candidate interviews." />
+          <div className="company-interviews-loading portal-route-loading">
+            <div className="company-interviews-spinner" />
+            <span>Loading interviews...</span>
+          </div>
+        </div>
       </div>
     );
   }

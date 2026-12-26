@@ -185,9 +185,15 @@ export default function CandidateInterviews() {
 
   if (loading) {
     return (
-      <div className="candidate-interviews-loading">
-        <div className="candidate-interviews-spinner" />
-        <span>Loading interviews...</span>
+      <div className="candidate-interviews-page">
+        <CandidateSidebar />
+        <div className="candidate-interviews-main">
+          <CandidateHeader title="Interviews" subtitle="View and manage your scheduled interviews." />
+          <div className="candidate-interviews-loading portal-route-loading">
+            <div className="candidate-interviews-spinner" />
+            <span>Loading interviews...</span>
+          </div>
+        </div>
       </div>
     );
   }

@@ -61,7 +61,14 @@ export default function CompanyPostedJobs() {
   // AUTH
   // ==========================================
 
-  const userId = session?.userId || tokenUserId(session?.token);
+  const userId =
+    session?.id ||
+    session?.userId ||
+    tokenUserId(
+      session?.token ||
+        session?.accessToken ||
+        sessionStorage.getItem("accessToken"),
+    );
 
   // ==========================================
   // LOAD COMPANY + JOBS
@@ -343,9 +350,15 @@ export default function CompanyPostedJobs() {
 
   if (loading) {
     return (
-      <div className="posted-jobs-loading">
-        <div className="posted-jobs-spinner" />
-        <span>Loading posted jobs...</span>
+      <div className="posted-jobs-page">
+        <CompanySidebar company={company} />
+        <div className="posted-jobs-main">
+          <CompanyHeader company={company} setCompany={setCompany} />
+          <div className="posted-jobs-loading portal-route-loading">
+            <div className="posted-jobs-spinner" />
+            <span>Loading posted jobs...</span>
+          </div>
+        </div>
       </div>
     );
   }

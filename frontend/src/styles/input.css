@@ -3,16 +3,18 @@
   margin-bottom: 12px;
   position: relative;
 }
+.input-group label { display: block; margin: 0 0 7px; color: #263248; font-size: 13px; font-weight: 750; }
 
 .input-field {
   width: 100%;
-  padding: 11px 13px;
+  padding: 13px 14px;
   border: 1px solid #d9d9d9;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 14px;
   background: #fff;
   color: #111;
-  transition: all 0.3s ease;
+  transition: border-color .2s ease, box-shadow .2s ease;
+  box-sizing: border-box;
 }
 
 .password-group .input-field {
@@ -21,7 +23,7 @@
 
 .password-toggle {
   position: absolute;
-  top: 50%;
+  top: 38px;
   right: 11px;
   width: 28px;
   height: 28px;
@@ -32,6 +34,10 @@
   color: #555;
   transform: translateY(-50%);
 }
+.input-hint, .input-error { display: block; margin-top: 6px; font-size: 12px; line-height: 1.4; }
+.input-hint { color: #7a8496; }
+.input-error { color: #b4233b; }
+.input-field[aria-invalid="true"] { border-color: #e2556f; }
 
 .password-toggle:hover,
 .password-toggle:focus-visible {

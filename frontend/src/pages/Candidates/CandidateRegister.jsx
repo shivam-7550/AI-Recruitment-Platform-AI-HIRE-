@@ -1,99 +1,35 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
 import { registerUser } from "../../services/authService";
-
+import AuthShell from "../../components/AuthShell";
 import Input from "../../components/Input";
 import Button from "../../components/Button";
 
-import "../../styles/CandidatesCSS/CandidateRegister.css";
-
 function CandidateRegister() {
   const navigate = useNavigate();
-
-  const [registerData, setRegisterData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    role: "User",
-  });
-
-  const handleChange = (e) => {
-    setRegisterData({
-      ...registerData,
-      [e.target.name]: e.target.value,
-    });
+  const [data, setData] = useState({ name: "", email: "", password: "", role: "User" });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const change = ({ target }) => { setData((current) => ({ ...current, [target.name]: target.value })); setError(""); };
+  const submit = async (event) => {
+    event.preventDefault(); setError(""); setLoading(true);
+    try { const payload = { ...data, name: data.name.trim(), email: data.email.trim().toLowerCase() }; const result = await registerUser(payload); navigate("/login", { state: { email: payload.email, role: result.role } }); }
+    catch (requestError) { setError(requestError.message || "Registration failed. Please try again."); }
+    finally { setLoading(false); }
   };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    try {
-      const result = await registerUser(registerData);
-
-      alert(result.message);
-
-      if (result.success) {
-        navigate("/login", {
-          state: {
-            email: registerData.email.trim().toLowerCase(),
-            role: result.role,
-          },
-        });
-      }
-    } catch (error) {
-      alert(error.message || "Registration Failed");
-    }
-  };
-
   return (
-    <div className="candidate-register-container">
-      <div className="candidate-register-card">
-        <p className="candidate-eyebrow">User Registration</p>
-
-        <h1>Create your User account</h1>
-
-        <p className="candidate-subtitle">Start your next career move.</p>
-
-        <form onSubmit={handleSubmit}>
-          <Input
-            name="name"
-            placeholder="Enter Full Name"
-            value={registerData.name}
-            onChange={handleChange}
-          />
-
-          <Input
-            type="email"
-            name="email"
-            placeholder="Enter Email"
-            value={registerData.email}
-            onChange={handleChange}
-          />
-
-          <Input
-            type="password"
-            name="password"
-            placeholder="Enter Password"
-            value={registerData.password}
-            onChange={handleChange}
-          />
-
-          <Button text="Register" />
-        </form>
-
-        <div className="candidate-login-link">
-          Already registered?
-          <Link to="/login"> Login</Link>
-        </div>
-
-        <div className="candidate-registration-switch">
-          Hiring talent?
-          <Link to="/register/company">Register as Company</Link>
-        </div>
-      </div>
-    </div>
+    <AuthShell eyebrow="Candidate account" title="Build a career that fits" subtitle="Create your profile, measure resume readiness, and discover roles matched to your skills.">
+      {error && <p className="auth-alert">{error}</p>}
+      <form className="auth-form" onSubmit={submit} noValidate>
+        <Input name="name" label="Full name" placeholder="Your full name" value={data.name} onChange={change} autoComplete="name" minLength="2" maxLength="100" />
+        <Input type="email" name="email" label="Email address" placeholder="you@example.com" value={data.email} onChange={change} autoComplete="email" />
+        <Input type="password" name="password" label="Create password" placeholder="At least 8 characters" value={data.password} onChange={change} autoComplete="new-password" minLength="8" hint="Use 8+ characters with a mix of letters and numbers." />
+        <Button text="Create candidate account" loading={loading} />
+      </form>
+      <p className="auth-terms">By continuing, you agree to keep your profile information accurate.</p>
+      <p className="auth-footer">Already have an account? <Link to="/login">Sign in</Link></p>
+      <div className="auth-switch">Hiring talent? <Link to="/register/company">Create a company account</Link></div>
+    </AuthShell>
   );
 }
-
 export default CandidateRegister;

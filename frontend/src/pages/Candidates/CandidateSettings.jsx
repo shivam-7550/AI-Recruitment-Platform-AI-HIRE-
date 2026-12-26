@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../../services/api";
+import { clearAuthSession, logoutUser } from "../../services/authService";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -28,26 +30,26 @@ const initialSettings = {
   marketingEmails: false,
 
   profileVisibility: true,
-  resumeVisibility: true,
-  recruiterSearchable: true,
+  showContactInformation: false,
+  allowRecruiterSearch: true,
 
-  preferredJobAlerts: true,
-  weeklyJobDigest: false,
+  applicationStatusNotifications: true,
+  weeklyJobDigest: true,
 };
 
 export default function CandidateSettings() {
   const navigate = useNavigate();
 
-  const [settings, setSettings] = useState(() => {
-    try {
-      return {
-        ...initialSettings,
-        ...JSON.parse(localStorage.getItem("candidateSettings") || "{}"),
-      };
-    } catch {
-      return initialSettings;
-    }
-  });
+  const [settings, setSettings] = useState(initialSettings);
+  const [loaded, setLoaded] = useState(false);
+  const user = JSON.parse(sessionStorage.getItem("user") || "{}");
+  useEffect(() => {
+    let active = true;
+    api("/UserSettings").then((data) => {
+      if (active) { setSettings(data); setLoaded(true); }
+    }).catch((error) => { if (active) setMessage(error.message); });
+    return () => { active = false; };
+  }, []);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -59,6 +61,8 @@ export default function CandidateSettings() {
 
   const [saving, setSaving] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState("");
 
   const handleSettingChange = (name) => {
@@ -75,12 +79,12 @@ export default function CandidateSettings() {
       setSaving(true);
       setMessage("");
 
-      localStorage.setItem("candidateSettings", JSON.stringify(settings));
+      setSettings(await api("/UserSettings", { method: "PUT", body: JSON.stringify(settings) }));
 
       setMessage("Settings updated successfully.");
     } catch (error) {
       console.error("Settings update failed:", error);
-      setMessage("Unable to update settings.");
+      setMessage(error.message || "Unable to update settings.");
     } finally {
       setSaving(false);
     }
@@ -108,19 +112,7 @@ export default function CandidateSettings() {
       setChangingPassword(true);
       setMessage("");
 
-      /*
-       * TODO:
-       * Connect with ChangePassword API.
-       *
-       * Example:
-       *
-       * await userSettingsApi.changePassword({
-       *   currentPassword,
-       *   newPassword,
-       * });
-       */
-
-      await new Promise((resolve) => setTimeout(resolve, 700));
+      await api("/UserSettings/password", { method: "PUT", body: JSON.stringify({ currentPassword, newPassword }) });
 
       setCurrentPassword("");
       setNewPassword("");
@@ -129,20 +121,18 @@ export default function CandidateSettings() {
       setMessage("Password changed successfully.");
     } catch (error) {
       console.error("Password change failed:", error);
-      setMessage("Unable to change password.");
+      setMessage(error.message || "Unable to change password.");
     } finally {
       setChangingPassword(false);
     }
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("user");
-    sessionStorage.removeItem("accessToken");
-    sessionStorage.removeItem("refreshToken");
-    navigate("/login", { replace: true });
+  const handleLogout = async () => {
+    try { await logoutUser(); } finally { navigate("/login", { replace: true }); }
   };
 
-  const handleDeleteAccount = () => {
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) { setMessage("Enter your password to delete your account."); return; }
     const confirmed = window.confirm(
       "Are you sure you want to delete your account? This action cannot be undone.",
     );
@@ -151,12 +141,13 @@ export default function CandidateSettings() {
       return;
     }
 
-    /*
-     * TODO:
-     * Connect with Delete Account API.
-     */
-
-    console.log("Delete account requested");
+    try {
+      setDeleting(true);
+      await api("/UserSettings/account", { method: "DELETE", body: JSON.stringify({ password: deletePassword }) });
+      clearAuthSession();
+      navigate("/login", { replace: true });
+    } catch (error) { setMessage(error.message || "Unable to delete account."); }
+    finally { setDeleting(false); }
   };
 
   return (
@@ -207,11 +198,11 @@ export default function CandidateSettings() {
               </div>
 
               <div className="candidate-settings-account-info">
-                <strong>Candidate Account</strong>
+                <strong>{user.name || "Candidate Account"}</strong>
 
                 <span>
                   <Mail size={14} />
-                  Your registered email address
+                  {user.email || "Your registered email address"}
                 </span>
               </div>
 
@@ -307,10 +298,10 @@ export default function CandidateSettings() {
             <div className="candidate-settings-options">
               <SettingToggle
                 icon={<BriefcaseBusiness size={18} />}
-                title="Personalized Job Recommendations"
-                description="Allow AI-Hire to recommend jobs based on your profile and skills."
-                checked={settings.preferredJobAlerts}
-                onChange={() => handleSettingChange("preferredJobAlerts")}
+                title="Application Status Notifications"
+                description="Receive notifications about application status changes."
+                checked={settings.applicationStatusNotifications}
+                onChange={() => handleSettingChange("applicationStatusNotifications")}
               />
 
               <SettingToggle
@@ -353,18 +344,18 @@ export default function CandidateSettings() {
 
               <SettingToggle
                 icon={<Eye size={18} />}
-                title="Resume Visibility"
-                description="Allow recruiters to view your uploaded resume."
-                checked={settings.resumeVisibility}
-                onChange={() => handleSettingChange("resumeVisibility")}
+                title="Show Contact Information"
+                description="Preference for displaying your contact information to recruiters."
+                checked={settings.showContactInformation}
+                onChange={() => handleSettingChange("showContactInformation")}
               />
 
               <SettingToggle
                 icon={<UserRound size={18} />}
                 title="Recruiter Searchable"
                 description="Allow recruiters to find your profile through candidate search."
-                checked={settings.recruiterSearchable}
-                onChange={() => handleSettingChange("recruiterSearchable")}
+                checked={settings.allowRecruiterSearch}
+                onChange={() => handleSettingChange("allowRecruiterSearch")}
               />
             </div>
 
@@ -485,7 +476,7 @@ export default function CandidateSettings() {
             <button
               type="submit"
               className="candidate-settings-primary-button"
-              disabled={saving}
+              disabled={saving || !loaded}
             >
               <Save size={16} />
 
@@ -541,13 +532,15 @@ export default function CandidateSettings() {
                 </p>
               </div>
 
+              <input type="password" autoComplete="current-password" aria-label="Confirm password for account deletion" placeholder="Confirm password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} />
               <button
                 type="button"
                 className="candidate-settings-delete-button"
                 onClick={handleDeleteAccount}
+                disabled={deleting || !deletePassword}
               >
                 <Trash2 size={16} />
-                Delete Account
+                {deleting ? "Deleting..." : "Delete Account"}
               </button>
             </div>
           </div>

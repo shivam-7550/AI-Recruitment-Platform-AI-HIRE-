@@ -400,6 +400,38 @@
   line-height: 1.5;
 }
 
+.candidate-resume-accuracy-notice {
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  border: 1px solid #b9dcf2;
+  border-radius: 12px;
+  background: #eff8ff;
+  color: #15567f;
+}
+.candidate-resume-accuracy-notice > svg { flex: 0 0 auto; width: 18px; margin-top: 2px; }
+.candidate-resume-accuracy-notice strong,
+.candidate-resume-accuracy-notice span { display: block; }
+.candidate-resume-accuracy-notice strong { font-size: 14px; }
+.candidate-resume-accuracy-notice span { margin-top: 4px; color: #456b84; font-size: 14px; line-height: 1.55; }
+
+.candidate-resume-section-breakdown { padding: 18px; border: 1px solid #d7e8f5; border-radius: 16px; background: #fff; }
+.candidate-resume-section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.candidate-resume-section-grid article { padding: 12px; border: 1px solid #dcebf6; border-radius: 11px; background: #f8fcff; }
+.candidate-resume-section-grid article > div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 9px; }
+.candidate-resume-section-grid strong { color: #173b59; font-size: 14px; }
+.candidate-resume-section-grid article div span { color: #607b91; font-size: 12px; }
+.candidate-resume-section-grid article div b { color: #176fa8; font-size: 14px; }
+.candidate-resume-section-grid article > i { display: block; height: 5px; margin: 10px 0; overflow: hidden; border-radius: 8px; background: #e7edef; }
+.candidate-resume-section-grid article > i span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #258bc5, #69c3ee); }
+.candidate-resume-section-grid article p { margin: 0; color: #3f5c72; font-size: 14px; line-height: 1.55; }
+.candidate-resume-section-grid article small { display: block; margin-top: 5px; color: #617b90; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.candidate-resume-priorities { border-color: #c8e2f3; background: linear-gradient(145deg, #f2f9ff, #fff); }
+.candidate-resume-priorities ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.candidate-resume-priorities li { display: flex; align-items: flex-start; gap: 10px; color: #314f67; font-size: 15px; line-height: 1.55; }
+.candidate-resume-priorities li b { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 7px; background: #2589c2; color: #fff; font-size: 12px; }
+
 /* =====================================================
    ANALYSIS GRID
 ===================================================== */
@@ -414,7 +446,7 @@
   background: #ffffff;
   border: 1px solid #e5e5e5;
   border-radius: 16px;
-  padding: 23px;
+  padding: 18px;
 }
 
 .candidate-resume-analysis-card h3 {
@@ -425,7 +457,8 @@
 .candidate-resume-analysis-card > p {
   margin: 0;
   color: #888888;
-  font-size: 13px;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .candidate-resume-tags {
@@ -439,7 +472,7 @@
   border-radius: 7px;
   background: #f0f0f0;
   color: #222222;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -465,8 +498,8 @@
   align-items: flex-start;
   gap: 10px;
   color: #555555;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .candidate-resume-list li svg {
@@ -605,6 +638,8 @@
   .candidate-resume-analysis-grid {
     grid-template-columns: 1fr;
   }
+
+  .candidate-resume-section-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 650px) {

@@ -1,4 +1,5 @@
 .admin-header {
+  position: relative;
   min-height: 82px;
 
   display: flex;
@@ -13,6 +14,15 @@
 
   box-sizing: border-box;
 }
+
+.admin-header-user { border: 0; background: transparent; text-align: left; }
+.admin-header-profile-panel { position: absolute; z-index: 2200; top: calc(100% + 10px); right: 28px; width: min(330px, calc(100vw - 32px)); padding: 18px; border: 1px solid #dbe5f5; border-radius: 15px; background: #fff; box-shadow: 0 22px 55px rgba(28,59,112,.18); }
+.admin-header-profile-panel > div { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+.admin-header-profile-panel > div > button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: #edf3ff; color: #285df5; }
+.admin-header-profile-panel > div svg { width: 16px; }
+.admin-header-profile-panel label { display: grid; gap: 6px; margin-top: 12px; color: #52627a; font-size: 12px; font-weight: 700; }
+.admin-header-profile-panel input { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid #dbe5f5; border-radius: 9px; color: #101828; }
+.admin-header-profile-save { width: 100%; min-height: 42px; margin-top: 16px; border: 0; border-radius: 9px; background: #285df5; color: #fff; font-weight: 750; }
 
 /* =========================================================
    TITLE
