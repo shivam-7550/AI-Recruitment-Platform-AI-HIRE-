@@ -3,6 +3,7 @@
     public class AuthResponseDto
     {
         public bool Success { get; set; }
+        public Guid? ChallengeId { get; set; }
 
         public string Message { get; set; } = string.Empty;
 

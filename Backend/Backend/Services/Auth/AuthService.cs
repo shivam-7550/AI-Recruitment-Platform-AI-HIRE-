@@ -19,7 +19,9 @@ public sealed class AuthService : IAuthService
     private readonly ApplicationDbContext _dbContext;
     private readonly IConfiguration _configuration;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly EmailOtp _otp;
     public AuthService(
+        EmailOtp otp,
         IUserRepository userRepository,
         IJwtTokenGenerator jwtTokenGenerator,
         ICompanyRepository companyRepository,
@@ -35,6 +37,7 @@ public sealed class AuthService : IAuthService
         _dbContext = dbContext;
         _configuration = configuration;
         _passwordHasher = passwordHasher;
+        _otp = otp;
         
     }
     // ==========================================
@@ -56,6 +59,8 @@ public sealed class AuthService : IAuthService
             return Failure(
                 "Email and password are required.");
         }
+        if (!EmailOtp.ValidAddress(request.Email.Trim()))
+            return Failure("Enter a valid email address.");
         if (request.Password.Length < 8)
         {
             return Failure(
@@ -231,20 +236,24 @@ public sealed class AuthService : IAuthService
         var user =
             await _userRepository
             .GetUserWithCompanyAsync(email, cancellationToken);
-        if (user == null)
-        {
-            return Failure(
-                "User does not exist");
-        }
-        var passwordValid =
-    _passwordHasher.VerifyPassword(
-        request.Password,
-        user.PasswordHash);
-        if (!passwordValid)
-        {
-            return Failure(
-                "Invalid password.");
-        }
+        if (user == null || !_passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
+            return Failure("Invalid email or password.");
+        if (user.Role == Roles.Company && user.Company?.ApprovalStatus != "Approved")
+            return Failure("Company account is not approved yet.");
+        if (!EmailOtp.ValidAddress(user.Email)) return Failure("Invalid account email.");
+        var id = await _otp.SendAsync(new(user.Id, user.Email, user.PasswordHash, user.Role), cancellationToken);
+        return new AuthResponseDto { Success = true, ChallengeId = id };
+    }
+
+    public async Task<AuthResponseDto> VerifyLoginAsync(Guid challengeId, string code, CancellationToken cancellationToken)
+    {
+        const string invalid = "Invalid or expired code. Try the latest code or request another.";
+        var account = _otp.Consume(challengeId, code);
+        if (account == null) return Failure(invalid);
+        var user = await _dbContext.Users.Include(u => u.Company)
+            .SingleOrDefaultAsync(u => u.Id == account.Id, cancellationToken);
+        if (user == null || user.PasswordHash != account.PasswordHash || user.Email != account.Email
+            || user.Role != account.Role) return Failure(invalid);
         return await IssueSessionAsync(user, cancellationToken);
     }
 

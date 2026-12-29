@@ -46,7 +46,8 @@ export async function registerUser(userData) {
 // ==========================================
 
 export async function loginUser(userData) {
-  const response = await fetch(`${BASE_URL}/login`, {
+  const verifying = Boolean(userData.challengeId);
+  const response = await fetch(`${BASE_URL}/login${verifying ? "/verify" : ""}`, {
     method: "POST",
 
     headers: {
@@ -60,11 +61,30 @@ export async function loginUser(userData) {
   const data = await parseResponse(response);
 
   if (!response.ok) {
-    throw new Error(data?.message || data?.title || "Login Failed");
+    const detail = data?.message || data?.Message || data?.title || "";
+    if (response.status === 429 || response.status === 503) {
+      throw new Error(data?.message && contentIsJson(response) ? data.message : "Sign-in is busy. Please wait a minute and try again.");
+    }
+    if (response.status === 401) {
+      if (verifying) throw new Error("Invalid or expired code. Try the latest code or request another.");
+      throw new Error(detail.includes("not approved")
+        ? "Company account is not approved yet."
+        : "Check your email and password and try again.");
+    }
+    if (/IDX10720|IDX10653|JWT Key is missing/i.test(detail)) {
+      throw new Error("Sign-in is unavailable. The administrator needs to check the JWT signing key.");
+    }
+    throw new Error(`Sign-in failed (HTTP ${response.status}). Please try again later.`);
   }
 
+  if (!verifying && data.requiresOtp && data.challengeId) return data;
+  if (!data.token) throw new Error("Could not start your session. Please try again.");
   storeAuthSession(data);
   return data;
+}
+
+function contentIsJson(response) {
+  return response.headers.get("content-type")?.includes("application/json");
 }
 
 export async function googleSignIn(credential, options = {}) {

@@ -38,7 +38,7 @@
     <None Remove="App_Data\**\*" />
   </ItemGroup>
 
-  <Target Name="PublishReactFrontend" AfterTargets="ComputeFilesToPublish">
+  <Target Name="PublishReactFrontend" AfterTargets="ComputeFilesToPublish" Condition="'$(SkipFrontendBuild)' != 'true'">
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)\..\..\frontend" Command="npm ci" />
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)\..\..\frontend" Command="npm run build" />
     <ItemGroup>
