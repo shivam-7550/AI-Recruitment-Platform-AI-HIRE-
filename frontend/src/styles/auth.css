@@ -24,3 +24,8 @@
 .auth-terms { margin: 16px 0 0; color: #7b8496; font-size: 12px; line-height: 1.6; text-align: center; }
 @media (max-width: 880px) { .auth-page { grid-template-columns: 1fr; } .auth-story { min-height: auto; padding: 24px; } .auth-story-copy, .auth-trust { display: none; } .auth-form-panel { min-height: calc(100vh - 89px); padding: 38px 22px; } }
 @media (max-width: 480px) { .auth-card h1 { font-size: 32px; } .auth-form-panel { place-items: start stretch; } }
+.auth-google { margin-top: 18px; }
+.auth-google[hidden] { display: none; }
+.auth-google-divider { display: flex; align-items: center; gap: 12px; color: #657086; font-size: 13px; margin-bottom: 15px; }
+.auth-google-divider::before, .auth-google-divider::after { content: ""; flex: 1; height: 1px; background: #dfe5eb; }
+.auth-google > div:nth-child(2) { display: flex; justify-content: center; min-height: 40px; }

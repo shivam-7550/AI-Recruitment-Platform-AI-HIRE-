@@ -1,3 +1,4 @@
+import usePageLoad from "../../hooks/usePageLoad";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
@@ -22,37 +23,7 @@ import { candidateApi, jobsApi, savedJobsApi } from "../../services/api";
 import "../../styles/CandidatesCSS/CandidateDashboard.css";
 import CandidateSidebar from "../../components/Candidate/CandidateSidebar";
 import NotificationBell from "../../components/notifications/NotificationBell";
-
-/* =========================================================
-   FALLBACK JOBS
-========================================================= */
-
-const FALLBACK_JOBS = [
-  {
-    id: "demo-1",
-    title: "Senior Software Engineer",
-    companyName: "TechNova",
-    location: "Bengaluru",
-    employmentType: "Full-time",
-    experience: "3-5",
-    salary: 1200000,
-    skills: "C#, ASP.NET Core, SQL Server, Azure",
-    description:
-      "Build scalable backend services and collaborate with product teams.",
-  },
-  {
-    id: "demo-2",
-    title: "Frontend Developer",
-    companyName: "PixelCraft",
-    location: "Remote",
-    employmentType: "Full-time",
-    experience: "1-3",
-    salary: 900000,
-    skills: "React, JavaScript, HTML, CSS",
-    description:
-      "Create responsive and accessible interfaces for modern products.",
-  },
-];
+import ApplicationForm from "../../components/ApplicationForm";
 
 /* =========================================================
    CANDIDATE DASHBOARD
@@ -87,6 +58,22 @@ export default function CandidateDashboard() {
   const [loading, setLoading] = useState(true);
 
   const [savingJobId, setSavingJobId] = useState(null);
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [submittingApplication, setSubmittingApplication] = useState(false);
+
+  async function submitApplication(data) {
+    setSubmittingApplication(true);
+    try {
+      const result = await candidateApi.apply(selectedJob.id, data.resumeId, data);
+      setApplications((current) => [...current, result]);
+      setSelectedJob(null);
+      setMessage("Application submitted successfully.");
+      candidateApi.resume().then(setResume).catch(() => {});
+      candidateApi.applications().then(setApplications).catch(() => {});
+    } finally {
+      setSubmittingApplication(false);
+    }
+  }
 
   /* =======================================================
      PROFILE POPOVER STATE
@@ -110,37 +97,6 @@ export default function CandidateDashboard() {
 
   /* =========================================================
      LOAD DASHBOARD
-  ========================================================= */
-
-  useEffect(() => {
-    if (session?.role !== "User") {
-      return;
-    }
-
-    loadDashboard();
-  }, [session?.role]);
-
-  /* =========================================================
-     CLOSE PROFILE POPOVER ON OUTSIDE CLICK
-  ========================================================= */
-
-  useEffect(() => {
-    function handleProfileOutsideClick(event) {
-      if (profileRef.current && !profileRef.current.contains(event.target)) {
-        setShowProfileMenu(false);
-        setEditingProfile(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleProfileOutsideClick);
-
-    return () => {
-      document.removeEventListener("mousedown", handleProfileOutsideClick);
-    };
-  }, []);
-
-  /* =========================================================
-     LOAD DASHBOARD DATA
   ========================================================= */
 
   async function loadDashboard() {
@@ -235,6 +191,33 @@ export default function CandidateDashboard() {
       setLoading(false);
     }
   }
+
+  usePageLoad(session?.role === "User" ? session.role : null, () => loadDashboard());
+
+  /* =========================================================
+     CLOSE PROFILE POPOVER ON OUTSIDE CLICK
+  ========================================================= */
+
+  useEffect(() => {
+    function handleProfileOutsideClick(event) {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setShowProfileMenu(false);
+        setEditingProfile(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleProfileOutsideClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleProfileOutsideClick);
+    };
+  }, []);
+
+  /* =========================================================
+     LOAD DASHBOARD DATA
+  ========================================================= */
+
+
 
   /* =========================================================
      PROFILE IMAGE CHANGE
@@ -454,7 +437,7 @@ export default function CandidateDashboard() {
   ========================================================= */
 
   const visibleJobs = useMemo(() => {
-    const source = jobs.length > 0 ? jobs : FALLBACK_JOBS;
+    const source = jobs.filter((job) => job.isActive !== false && (!job.lastDateToApply || new Date(job.lastDateToApply) >= new Date()));
 
     const normalizedQuery = query.trim().toLowerCase();
 
@@ -872,7 +855,6 @@ export default function CandidateDashboard() {
                 <p>Explore active jobs posted by companies.</p>
               </div>
 
-              <Link to="/user/browse-jobs">View all jobs</Link>
             </div>
 
             {loading ? (
@@ -888,6 +870,7 @@ export default function CandidateDashboard() {
                   const isSaved = saved.includes(jobId);
 
                   const isSaving = savingJobId === jobId;
+                  const applied = applications.some((item) => item.jobId === jobId);
 
                   return (
                     <article
@@ -961,7 +944,7 @@ export default function CandidateDashboard() {
                       )}
 
                       <footer className="candidate-dashboard-job-card-footer">
-                        <Link to="/user/browse-jobs">View & Apply</Link>
+                        <button type="button" className="candidate-dashboard-apply-button" disabled={applied} onClick={() => setSelectedJob(job)}>{applied ? "Applied" : "View & Apply"}</button>
 
                         <button
                           type="button"
@@ -1053,6 +1036,7 @@ export default function CandidateDashboard() {
           </section>
         </section>
       </main>
+      {selectedJob && <ApplicationForm job={selectedJob} profile={profile} resume={resume} submitting={submittingApplication} onClose={() => setSelectedJob(null)} onSubmit={submitApplication} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { candidateApi } from "../../services/api";
 import { useEffect, useMemo, useState } from "react";
 import {
   BriefcaseBusiness,
@@ -25,13 +26,13 @@ const initialProfile = {
   firstName: "",
   lastName: "",
   email: "",
-  phoneNumber: "",
+  phone: "",
   dateOfBirth: "",
 
-  headline: "",
+  professionalHeadline: "",
   currentJobTitle: "",
   currentCompany: "",
-  totalExperience: "",
+  experienceYears: "",
 
   preferredJobTitle: "",
   employmentType: "",
@@ -39,15 +40,15 @@ const initialProfile = {
   workMode: "",
   expectedSalary: "",
 
-  highestDegree: "",
+  degree: "",
   fieldOfStudy: "",
-  university: "",
+  institution: "",
   graduationYear: "",
 
   skills: [],
-  professionalSummary: "",
+  bio: "",
 
-  linkedinUrl: "",
+  linkedInUrl: "",
   githubUrl: "",
   portfolioUrl: "",
 
@@ -71,6 +72,36 @@ const skillSuggestions = [
   "Java",
 ];
 
+function toForm(data, resumeFileName) {
+  const fields = Object.fromEntries(Object.keys(initialProfile).map(key =>
+    [key, String(data[key] ?? "")],
+  ));
+  const [firstName, ...rest] = data.name.trim().split(/\s+/);
+  return {
+    ...fields,
+    firstName,
+    lastName: rest.join(" "),
+    dateOfBirth: fields.dateOfBirth.slice(0, 10),
+    skills: fields.skills.split(",").map(skill => skill.trim()).filter(Boolean),
+    resumeFileName,
+  };
+}
+
+function toRequest(original, form) {
+  // PUT replaces the entire profile, including fields outside this form.
+  const data = { ...original };
+  for (const [key, value] of Object.entries(form)) {
+    if (["firstName", "lastName", "resumeFileName", "skills"].includes(key)) continue;
+    data[key] = value.trim() || null;
+  }
+  data.name = [form.firstName.trim(), form.lastName.trim()].join(" ").trim();
+  data.skills = form.skills.join(", ");
+  for (const key of ["experienceYears", "expectedSalary", "graduationYear"]) {
+    if (data[key] !== null) data[key] = Number(data[key]);
+  }
+  return data;
+}
+
 export default function CandidateProfile() {
   const [profile, setProfile] = useState(initialProfile);
   const [newSkill, setNewSkill] = useState("");
@@ -78,37 +109,46 @@ export default function CandidateProfile() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
+  const [original, setOriginal] = useState(null);
+  const [resume, setResume] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
-    // TODO:
-    // Replace this with your actual candidate profile API.
-    //
-    // Example:
-    // const loadProfile = async () => {
-    //   const response = await candidateProfileApi.getProfile();
-    //   setProfile(response.data);
-    // };
-    //
-    // loadProfile();
-  }, []);
+    let active = true;
+    Promise.all([
+      candidateApi.profile(),
+      candidateApi.resume().catch(error => {
+        if (error.status === 404) return null;
+        throw error;
+      }),
+    ]).then(([data, file]) => {
+      if (!active) return;
+      setProfile(toForm(data, file?.fileName || file?.originalFileName || ""));
+      setOriginal(data);
+    }).catch(error => {
+      if (active) setMessage("Unable to load profile. " + error.message);
+    });
+    return () => { active = false; };
+  }, [attempt]);
 
   const profileCompletion = useMemo(() => {
     const requiredFields = [
       profile.firstName,
       profile.lastName,
       profile.email,
-      profile.phoneNumber,
-      profile.headline,
+      profile.phone,
+      profile.professionalHeadline,
       profile.currentJobTitle,
-      profile.totalExperience,
+      profile.experienceYears,
       profile.preferredJobTitle,
       profile.employmentType,
       profile.preferredLocation,
       profile.workMode,
-      profile.highestDegree,
+      profile.degree,
       profile.fieldOfStudy,
-      profile.university,
+      profile.institution,
       profile.graduationYear,
-      profile.professionalSummary,
+      profile.bio,
       profile.skills.length > 0,
       profile.resumeFileName,
     ];
@@ -172,24 +212,12 @@ export default function CandidateProfile() {
       return;
     }
 
-    const allowedTypes = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-      setMessage("Please upload a PDF or Word document.");
+    event.target.value = "";
+    if (!/\.(pdf|docx)$/i.test(file.name) || !file.size || file.size > 5 * 1024 * 1024) {
+      setMessage("Select a non-empty PDF or DOCX file up to 5 MB.");
       return;
     }
-
-    const maxSize = 5 * 1024 * 1024;
-
-    if (file.size > maxSize) {
-      setMessage("Resume size must be less than 5 MB.");
-      return;
-    }
-
+    setResume(file);
     setProfile((previous) => ({
       ...previous,
       resumeFileName: file.name,
@@ -201,26 +229,31 @@ export default function CandidateProfile() {
   const handleSave = async (event) => {
     event.preventDefault();
 
+    if (!editing || saving || !original) return;
+    const data = toRequest(original, profile);
+    if (!profile.firstName.trim() || data.skills.length > 1000) {
+      setMessage("Enter a first name and keep skills within 1,000 characters.");
+      return;
+    }
+    let saved = false;
     try {
       setSaving(true);
       setMessage("");
-
-      /*
-       * TODO:
-       * Connect this to your backend.
-       *
-       * Example:
-       *
-       * await candidateProfileApi.updateProfile(profile);
-       */
-
-      await new Promise((resolve) => setTimeout(resolve, 700));
-
+      const updated = await candidateApi.updateProfile(data);
+      saved = true;
+      setOriginal(updated);
+      let fileName = profile.resumeFileName;
+      if (resume) {
+        const uploaded = await candidateApi.uploadResume(resume);
+        fileName = uploaded?.fileName || resume.name;
+        setResume(null);
+      }
+      setProfile(toForm(updated, fileName));
+      setNewSkill("");
       setEditing(false);
       setMessage("Profile updated successfully.");
     } catch (error) {
-      console.error("Profile update failed:", error);
-      setMessage("Unable to update profile.");
+      setMessage((saved ? "Profile saved. Resume upload failed. " : "Profile save failed. ") + error.message);
     } finally {
       setSaving(false);
     }
@@ -236,7 +269,16 @@ export default function CandidateProfile() {
           subtitle="Manage your personal and professional information."
         />
 
-        <form className="candidate-profile-content" onSubmit={handleSave}>
+        {!original ? (
+          <div role="status" className="candidate-profile-message">
+            {message || "Loading profile..."}
+            {message && <button type="button" onClick={() => {
+              setMessage("");
+              setAttempt(value => value + 1);
+            }}>Retry</button>}
+          </div>
+        ) : (
+        <form inert={saving} className="candidate-profile-content" onSubmit={handleSave}>
           {/* =====================================================
               PROFILE HEADER
           ====================================================== */}
@@ -258,7 +300,7 @@ export default function CandidateProfile() {
               </h1>
 
               <p>
-                {profile.headline ||
+                {profile.professionalHeadline ||
                   "Add your professional headline to attract recruiters."}
               </p>
             </div>
@@ -268,7 +310,7 @@ export default function CandidateProfile() {
                 <button
                   type="button"
                   className="candidate-profile-secondary-button"
-                  onClick={() => setEditing(true)}
+                  onClick={() => { setEditing(true); setMessage(""); }}
                 >
                   <Pencil size={16} />
                   Edit Profile
@@ -294,8 +336,8 @@ export default function CandidateProfile() {
           ====================================================== */}
 
           {message && (
-            <div className="candidate-profile-message">
-              <CheckCircle2 size={17} />
+            <div role="status" className="candidate-profile-message">
+              {!editing && <CheckCircle2 size={17} />}
               <span>{message}</span>
             </div>
           )}
@@ -354,7 +396,6 @@ export default function CandidateProfile() {
                 value={profile.lastName}
                 onChange={handleChange}
                 disabled={!editing}
-                required
               />
 
               <FormField
@@ -363,15 +404,15 @@ export default function CandidateProfile() {
                 type="email"
                 value={profile.email}
                 onChange={handleChange}
-                disabled={!editing}
+                disabled
                 icon={<Mail size={16} />}
                 required
               />
 
               <FormField
                 label="Phone Number"
-                name="phoneNumber"
-                value={profile.phoneNumber}
+                name="phone"
+                value={profile.phone}
                 onChange={handleChange}
                 disabled={!editing}
                 icon={<Phone size={16} />}
@@ -406,8 +447,8 @@ export default function CandidateProfile() {
             <div className="candidate-profile-form-grid">
               <FormField
                 label="Professional Headline"
-                name="headline"
-                value={profile.headline}
+                name="professionalHeadline"
+                value={profile.professionalHeadline}
                 onChange={handleChange}
                 disabled={!editing}
                 placeholder="e.g. Full Stack .NET Developer"
@@ -435,11 +476,11 @@ export default function CandidateProfile() {
 
               <FormField
                 label="Total Experience"
-                name="totalExperience"
-                value={profile.totalExperience}
+                name="experienceYears"
+                value={profile.experienceYears}
                 onChange={handleChange}
                 disabled={!editing}
-                placeholder="e.g. 2 years"
+                type="number" placeholder="e.g. 2"
                 icon={<BriefcaseBusiness size={16} />}
                 required
               />
@@ -512,12 +553,12 @@ export default function CandidateProfile() {
               />
 
               <FormField
-                label="Expected Salary"
+                label="Expected Annual Salary (INR)"
                 name="expectedSalary"
                 value={profile.expectedSalary}
                 onChange={handleChange}
                 disabled={!editing}
-                placeholder="e.g. ₹6 LPA"
+                type="number" placeholder="e.g. 600000"
               />
             </div>
           </section>
@@ -538,8 +579,8 @@ export default function CandidateProfile() {
             <div className="candidate-profile-form-grid">
               <SelectField
                 label="Highest Degree"
-                name="highestDegree"
-                value={profile.highestDegree}
+                name="degree"
+                value={profile.degree}
                 onChange={handleChange}
                 disabled={!editing}
                 required
@@ -566,8 +607,8 @@ export default function CandidateProfile() {
 
               <FormField
                 label="University / Institution"
-                name="university"
-                value={profile.university}
+                name="institution"
+                value={profile.institution}
                 onChange={handleChange}
                 disabled={!editing}
                 icon={<GraduationCap size={16} />}
@@ -675,12 +716,12 @@ export default function CandidateProfile() {
 
             <textarea
               className="candidate-profile-textarea"
-              name="professionalSummary"
-              value={profile.professionalSummary}
+              name="bio"
+              value={profile.bio}
               onChange={handleChange}
               disabled={!editing}
               placeholder="Write a professional summary describing your experience, skills, achievements and career goals..."
-              rows={7}
+              rows={7} maxLength={500}
               required
             />
           </section>
@@ -700,7 +741,15 @@ export default function CandidateProfile() {
 
             <div className="candidate-profile-form-grid">
               <FormField
-                label="Portfolio Website"
+                label="LinkedIn" name="linkedInUrl" type="url"
+                value={profile.linkedInUrl} onChange={handleChange} disabled={!editing}
+              />
+              <FormField
+                label="GitHub" name="githubUrl" type="url"
+                value={profile.githubUrl} onChange={handleChange} disabled={!editing}
+              />
+              <FormField
+                label="Portfolio Website" type="url"
                 name="portfolioUrl"
                 value={profile.portfolioUrl}
                 onChange={handleChange}
@@ -734,19 +783,19 @@ export default function CandidateProfile() {
 
               <div className="candidate-profile-resume-info">
                 <strong>
-                  {profile.resumeFileName || "No resume uploaded"}
+                  {resume && "Pending save: "}{profile.resumeFileName || "No resume uploaded"}
                 </strong>
 
-                <small>PDF, DOC or DOCX • Maximum file size 5 MB</small>
+                <small>PDF or DOCX • Maximum file size 5 MB</small>
               </div>
 
               {editing && (
                 <label className="candidate-profile-upload-button">
                   <Upload size={16} />
-                  Upload Resume
+                  {resume ? "Change selected file" : "Upload Resume"}
                   <input
                     type="file"
-                    accept=".pdf,.doc,.docx"
+                    accept=".pdf,.docx"
                     onChange={handleResumeChange}
                   />
                 </label>
@@ -777,7 +826,9 @@ export default function CandidateProfile() {
               </button>
             </div>
           )}
+          {editing && message && <p role="alert">{message}</p>}
         </form>
+        )}
       </main>
     </div>
   );
@@ -810,6 +861,9 @@ function FormField({
         {icon}
 
         <input
+          min={name === "graduationYear" ? 1950 : type === "number" ? 0 : undefined}
+          max={{ graduationYear: 2200, experienceYears: 60, expectedSalary: 100000000 }[name]}
+          step={name === "expectedSalary" ? "0.01" : undefined}
           type={type}
           name={name}
           value={value}

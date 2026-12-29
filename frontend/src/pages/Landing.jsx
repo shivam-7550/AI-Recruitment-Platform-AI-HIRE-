@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import {
   ArrowRight, BadgeCheck, BarChart3, BrainCircuit, BriefcaseBusiness,
   CalendarCheck2, Check, FileSearch, Menu, MessageSquareText, ScanSearch,
@@ -30,6 +31,27 @@ const journey = [
 ];
 
 function Landing() {
+  const [contactStatus, setContactStatus] = useState("");
+  const [sendingContact, setSendingContact] = useState(false);
+
+  async function submitContact(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setSendingContact(true);
+    setContactStatus("");
+    try {
+      const response = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      if (!response.ok) {
+        if (response.status === 429) throw new Error("Too many enquiries. Please try again later.");
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || Object.values(error.errors || {}).flat().join(" ") || "Unable to submit enquiry. Please try again.");
+      }
+      const result = await response.json();
+      setContactStatus(result.message);
+      form.reset();
+    } catch (error) { setContactStatus(error.message); }
+    finally { setSendingContact(false); }
+  }
   return (
     <div className="landing-page">
       <header className="landing-nav">
@@ -38,6 +60,7 @@ function Landing() {
           <a href="#intelligence">AI intelligence</a>
           <a href="#success">Success stories</a>
           <a href="#journey">How it works</a>
+          <a href="#contact">Contact us</a>
         </nav>
         <div className="landing-nav-actions">
           <Link className="landing-login" to="/login">Log in</Link>
@@ -142,6 +165,23 @@ function Landing() {
         <section className="landing-cta">
           <div><p>Ready for what’s next?</p><h2>Find talent. Find work.<br />Move forward with clarity.</h2></div>
           <div><Link className="landing-button light" to="/register/candidate">Create candidate account <ArrowRight /></Link><Link className="landing-button ghost" to="/register/company">Join as an employer</Link></div>
+        </section>
+        <section id="contact" className="landing-contact">
+          <div>
+            <p className="section-label"><MessageSquareText /> Contact us</p>
+            <h2>How can we help?</h2>
+            <p>Questions about applying, hiring or using AI-Hire? Send us a message.</p>
+          </div>
+          <form className="landing-contact-form" onSubmit={submitContact}>
+            <label>Full name<input name="name" autoComplete="name" required maxLength={150} placeholder="Your name" /></label>
+            <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" /></label>
+            <label className="contact-full">Subject<input name="subject" required maxLength={150} placeholder="What is your question about?" /></label>
+            <label className="contact-full">Message<textarea name="message" required minLength={10} maxLength={4000} rows={5} placeholder="Tell us how we can help" /></label>
+            <label className="contact-honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
+            <p className="contact-full contact-note">We use your contact details to respond to this enquiry.</p>
+            <button type="submit" className="landing-button" disabled={sendingContact}>{sendingContact ? "Sending..." : "Send message"}<ArrowRight /></button>
+            {contactStatus && <p role="status" className="contact-full contact-result">{contactStatus}</p>}
+          </form>
         </section>
       </main>
 

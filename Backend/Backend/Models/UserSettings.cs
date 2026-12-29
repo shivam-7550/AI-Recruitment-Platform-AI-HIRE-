@@ -12,7 +12,7 @@ public class UserSettings : BaseEntity
     public bool ApplicationStatusNotifications { get; set; } = true;
     public bool ProfileVisibility { get; set; } = true;
     public bool ResumeVisibility { get; set; }
-    public bool RecruiterSearchable { get; set; }
+    public bool RecruiterSearchable { get; set; } = true;
     public bool PersonalizedJobRecommendations { get; set; }
     public bool ShowContactInformation { get; set; } = false;
     public bool AllowRecruiterSearch { get; set; } = true;

@@ -1,11 +1,4 @@
-import {
-  CalendarDays,
-  Clock3,
-  ExternalLink,
-  MapPin,
-  UserRound,
-  Video,
-} from "lucide-react";
+import { CalendarDays, Clock3, ExternalLink, MapPin, Video } from "lucide-react";
 
 import InterviewStatusBadge from "./InterviewStatusBadge";
 

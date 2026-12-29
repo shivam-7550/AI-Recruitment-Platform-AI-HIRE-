@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FileText, Send, Upload, X } from "lucide-react";
 
 import "../styles/ApplicationForm.css";
@@ -8,16 +8,6 @@ import { candidateApi } from "../services/api";
 // Initial Form
 // ============================================================
 
-const INITIAL_FORM = {
-  name: "",
-  email: "",
-  contact: "",
-  qualification: "",
-  course: "",
-  collegeName: "",
-  skills: "",
-  experience: "",
-};
 
 // ============================================================
 // Parse Skills
@@ -46,7 +36,11 @@ function parseSkills(value) {
 // Application Form
 // ============================================================
 
-export default function ApplicationForm({
+export default function ApplicationForm(props) {
+  return <ApplicationFields key={props.profile?.email || "guest"} {...props} />;
+}
+
+function ApplicationFields({
   job,
   profile,
   resume: existingResume = null,
@@ -54,21 +48,7 @@ export default function ApplicationForm({
   onSubmit,
   submitting = false,
 }) {
-  const [form, setForm] = useState(INITIAL_FORM);
-
-  const [resume, setResume] = useState(existingResume);
-  const [resumeUploading, setResumeUploading] = useState(false);
-
-  const [errors, setErrors] = useState({});
-  const [resumeError, setResumeError] = useState("");
-  const [submissionError, setSubmissionError] = useState("");
-
-  // ==========================================================
-  // Load Candidate Profile
-  // ==========================================================
-
-  useEffect(() => {
-    setForm({
+  const [form, setForm] = useState(() => ({
       name: profile?.name || "",
       email: profile?.email || "",
       contact: profile?.phone || profile?.contact || "",
@@ -83,16 +63,14 @@ export default function ApplicationForm({
         profile?.experienceYears !== undefined
           ? String(profile.experienceYears)
           : "",
-    });
-  }, [profile]);
+  }));
+  const [uploaded, setResume] = useState(undefined);
+  const resume = uploaded === undefined ? existingResume : uploaded;
+  const [resumeUploading, setResumeUploading] = useState(false);
 
-  // ==========================================================
-  // Sync Resume
-  // ==========================================================
-
-  useEffect(() => {
-    setResume(existingResume || null);
-  }, [existingResume]);
+  const [errors, setErrors] = useState({});
+  const [resumeError, setResumeError] = useState("");
+  const [submissionError, setSubmissionError] = useState("");
 
   // ==========================================================
   // Input Change

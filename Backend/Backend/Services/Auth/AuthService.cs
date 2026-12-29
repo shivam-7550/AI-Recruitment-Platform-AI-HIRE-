@@ -40,8 +40,11 @@ public sealed class AuthService : IAuthService
     // ==========================================
     // REGISTER
     // ==========================================
-    public async Task<AuthResponseDto> RegisterAsync(
+    public Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request, CancellationToken cancellationToken) => RegisterCoreAsync(request, null, cancellationToken);
+
+    private async Task<AuthResponseDto> RegisterCoreAsync(
     RegisterRequestDto request,
+        string? googleSubject,
     CancellationToken cancellationToken)
     {
         // ==========================================
@@ -122,7 +125,8 @@ public sealed class AuthService : IAuthService
                     PasswordHash =
                         _passwordHasher.HashPassword(
                             request.Password),
-                    Role = role
+                    Role = role,
+                    GoogleSubject = googleSubject
                 };
                 await _userRepository.AddAsync(
                     user,
@@ -186,6 +190,36 @@ public sealed class AuthService : IAuthService
     // ==========================================
     // LOGIN
     // ==========================================
+    public async Task<AuthResponseDto> GoogleLoginAsync(GoogleIdentity identity, string? registrationRole, string? companyName, string? existingPassword, CancellationToken cancellationToken)
+    {
+        var user = await _dbContext.Users.Include(u => u.Company).SingleOrDefaultAsync(u => u.GoogleSubject == identity.Subject, cancellationToken);
+        if (user == null)
+        {
+            user = await _userRepository.GetUserWithCompanyAsync(identity.Email, cancellationToken);
+            if (user != null)
+            {
+                if (user.Role == Roles.Admin) return Failure("Administrator accounts use password sign-in.");
+                if (user.GoogleSubject != null) return Failure("This email is already linked to another Google account.");
+                if (string.IsNullOrEmpty(existingPassword) || !_passwordHasher.VerifyPassword(existingPassword, user.PasswordHash))
+                    return Failure("An account already exists. Enter its current password on the login page, then choose Google to link it securely.");
+                user.GoogleSubject = identity.Subject;
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+            else
+            {
+                if (registrationRole is not (Roles.User or Roles.Company)) return Failure("Please create a candidate or company account first.");
+                var name = registrationRole == Roles.Company ? companyName?.Trim() : identity.Name;
+                if (string.IsNullOrWhiteSpace(name) || name.Length > 150) return Failure("Please enter a valid account name.");
+                var result = await RegisterCoreAsync(new RegisterRequestDto { Name = name, Email = identity.Email, Role = registrationRole, Password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)) }, identity.Subject, cancellationToken);
+                if (!result.Success) return result;
+                if (registrationRole == Roles.Company) { result.Message = "Company account created. Please wait for administrator approval before signing in."; return result; }
+                user = await _dbContext.Users.Include(u => u.Company).SingleAsync(u => u.GoogleSubject == identity.Subject, cancellationToken);
+            }
+        }
+        if (user.Role == Roles.Admin) return Failure("Administrator accounts use password sign-in.");
+        return await IssueSessionAsync(user, cancellationToken);
+    }
+
     public async Task<AuthResponseDto> LoginAsync(
         LoginRequestDto request,
         CancellationToken cancellationToken)
@@ -211,6 +245,11 @@ public sealed class AuthService : IAuthService
             return Failure(
                 "Invalid password.");
         }
+        return await IssueSessionAsync(user, cancellationToken);
+    }
+
+    private async Task<AuthResponseDto> IssueSessionAsync(User user, CancellationToken cancellationToken)
+    {
         // Company approval check
         if (user.Role == Roles.Company)
         {

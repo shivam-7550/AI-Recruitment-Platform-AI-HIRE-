@@ -4,6 +4,11 @@ using Backend.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Backend.Data;
+using Backend.Models;
+using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
 namespace Backend.Controllers;
 [ApiController]
 [Route("api/[controller]")]
@@ -15,13 +20,15 @@ public class ApplicationController : ControllerBase
     private readonly IApplicationRepository _applicationRepository;
     private readonly IWebHostEnvironment _environment;
     private readonly IMatchIntelligenceAgent _matchIntelligenceAgent;
+    private readonly ApplicationDbContext _db;
     public ApplicationController(IApplicationService applicationService,IApplicationRepository applicationRepository, 
-        IWebHostEnvironment environment,IMatchIntelligenceAgent matchIntelligenceAgent)
+        IWebHostEnvironment environment,IMatchIntelligenceAgent matchIntelligenceAgent, ApplicationDbContext db)
     {
         _applicationService = applicationService;
         _applicationRepository = applicationRepository;
         _environment = environment;
         _matchIntelligenceAgent = matchIntelligenceAgent;
+        _db = db;
     }
     // =========================================================
     // CANDIDATE - APPLY 'Routing Attribute' 'Metadata.
@@ -315,6 +322,8 @@ public class ApplicationController : ControllerBase
             // Separate from ATSScore.
             application.JobMatchScore =
                 result.JobMatchScore;
+            var serializedInput = JsonSerializer.Serialize(new { application.ResumeText, CandidateSkills = application.Skills, application.Experience, application.Qualification, application.Course, job.Title, job.Description, RequiredSkills = job.Skills, job.PreferredSkills, job.EducationRequirements, job.CertificationRequirements, RequiredExperience = job.Experience, job.RequiresPortfolio });
+            _db.AIAnalysisResults.Add(new AIAnalysisResult { ApplicationId = application.Id, RequestedByUserId = GetCurrentUserId(), AnalysisMode = result.AnalysisMode, AlgorithmVersion = result.AgentVersion, ModelName = result.AnalysisMode == "AI" ? HttpContext.RequestServices.GetRequiredService<IConfiguration>()["GeminiSettings:Model"] : null, Score = (decimal)result.OverallMatchScore, ResultJson = JsonSerializer.Serialize(result), InputHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(serializedInput))) });
             await _applicationRepository
                 .SaveChangesAsync(
                     cancellationToken);

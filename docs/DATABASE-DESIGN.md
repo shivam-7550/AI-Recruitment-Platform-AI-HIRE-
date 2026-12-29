@@ -194,4 +194,6 @@ For production use `ConnectionStrings__DefaultConnection` in the server's secret
 
 7. Apply the reviewed script to the target database and publish the matching backend version. Keep the legacy columns until a later migration proves they are no longer used.
 
-This design is additive and intentionally does not modify the running application or database. The existing project is already connected; the proposed extensions need implementation and migration before they will appear in SSMS.
+The seven extension tables are now represented by EF Core models and the `ExtendRecruitmentDatabase` migration. The local development launch profiles select `AIHire_Development`. Staging and production require an explicit `ConnectionStrings__DefaultConnection` environment variable to prevent accidental use of the old database. For local staging or production testing, use the corresponding `AIHire_Staging` or `AIHire_Production` database name. The production host must also provide its own JWT key and optional AI key.
+
+The migration creates the schema; application services still need to populate normalized skills, analysis history, status history, and audit logs. Existing application behavior continues to use its established columns until these writers and readers are migrated.

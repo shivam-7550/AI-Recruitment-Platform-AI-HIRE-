@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import usePageLoad from "../../hooks/usePageLoad";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -39,9 +40,7 @@ export default function CompanyProfile() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    loadCompany();
-  }, []);
+
 
   const getSession = () => {
     try {
@@ -97,6 +96,8 @@ export default function CompanyProfile() {
       setLoading(false);
     }
   };
+
+  usePageLoad(true, () => loadCompany());
 
   const changeProfile = (event) => {
     const { name, value } = event.target;

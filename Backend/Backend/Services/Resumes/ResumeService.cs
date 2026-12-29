@@ -8,6 +8,10 @@ using System.IO.Compression;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using Backend.Data;
+using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
 namespace Backend.Services.Resumes;
 public sealed class ResumeService : IResumeService
 {
@@ -17,6 +21,8 @@ public sealed class ResumeService : IResumeService
     private readonly ISkillExtractor _skillExtractor;
     private readonly IATSService _atsService;
     private readonly IResumeAIService _resumeAIService;
+    private readonly ApplicationDbContext _db;
+    private readonly IConfiguration _configuration;
     // =====================================================
     // CONSTRUCTOR
     // =====================================================
@@ -26,7 +32,7 @@ public sealed class ResumeService : IResumeService
         IPdfParser pdfParser,
         ISkillExtractor skillExtractor,
         IATSService atsService,
-        IResumeAIService resumeAIService)
+        IResumeAIService resumeAIService, ApplicationDbContext db, IConfiguration configuration)
     {
         _resumeRepository = resumeRepository;
         _environment = environment;
@@ -34,6 +40,8 @@ public sealed class ResumeService : IResumeService
         _skillExtractor = skillExtractor;
         _atsService = atsService;
         _resumeAIService = resumeAIService;
+        _db = db;
+        _configuration = configuration;
     }
     // =====================================================
     // UPLOAD RESUME
@@ -129,10 +137,10 @@ public sealed class ResumeService : IResumeService
             var parsedData = new ResumeParsedDataDto
             {
                 Skills = skills,
-                Education = new List<string>(),
-                Projects = new List<string>(),
-                Certifications = new List<string>(),
-                ProfessionalSummary = string.Empty,
+                Education = ExtractSection(resumeText, "education", "academic qualifications"),
+                Projects = ExtractSection(resumeText, "projects", "project experience", "portfolio"),
+                Certifications = ExtractSection(resumeText, "certifications", "certificates", "licenses"),
+                ProfessionalSummary = string.Join(" ", ExtractSection(resumeText, "summary", "professional summary", "objective", "profile")),
                 ExperienceYears = EstimateExperienceYears(resumeText, 0)
             };
             // =================================================
@@ -307,6 +315,11 @@ public sealed class ResumeService : IResumeService
         analysis.Strengths ??= new List<string>();
         analysis.Suggestions ??= new List<string>();
         resume.ATSScore = analysis.ATSScore;
+        if (string.IsNullOrWhiteSpace(resume.ProfessionalSummary)) resume.ProfessionalSummary = string.Join(" ", ExtractSection(resume.ResumeText, "summary", "professional summary", "objective", "profile"));
+        if (string.IsNullOrWhiteSpace(resume.EducationDetails)) resume.EducationDetails = string.Join(", ", ExtractSection(resume.ResumeText, "education", "academic qualifications"));
+        if (string.IsNullOrWhiteSpace(resume.Projects)) resume.Projects = string.Join(", ", ExtractSection(resume.ResumeText, "projects", "project experience", "portfolio"));
+        if (string.IsNullOrWhiteSpace(resume.Certifications)) resume.Certifications = string.Join(", ", ExtractSection(resume.ResumeText, "certifications", "certificates", "licenses"));
+        _db.ResumeAnalysisResults.Add(new ResumeAnalysisResult { ResumeId = resume.Id, RequestedByUserId = userId, AnalysisMode = analysis.AnalysisMode, AlgorithmVersion = "resume-analysis-1.0", ModelName = analysis.AnalysisMode == "AI" ? _configuration["GeminiSettings:Model"] : null, Score = (decimal)Math.Clamp(analysis.ATSScore, 0, 100), ResultJson = JsonSerializer.Serialize(analysis), InputHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(resume.ResumeText))) });
         await _resumeRepository.UpdateResumeAsync(
             resume,
             cancellationToken);
@@ -412,6 +425,27 @@ public sealed class ResumeService : IResumeService
             .OrderByDescending(profile => profile.Matches)
             .Select(profile => profile.Name)
             .FirstOrDefault() ?? "general professional";
+    }
+
+    private static List<string> ExtractSection(string text, params string[] headings)
+    {
+        var sections = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "summary", "professional summary", "objective", "profile", "education", "academic qualifications", "projects", "project experience", "portfolio", "certifications", "certificates", "licenses", "skills", "technical skills", "experience", "work experience", "employment", "achievements", "languages", "interests", "references", "contact" };
+        var output = new List<string>();
+        var active = false;
+        foreach (var raw in text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = raw.Trim();
+            var colon = line.IndexOf(':');
+            var heading = (colon >= 0 ? line[..colon] : line).Trim();
+            if (sections.Contains(heading))
+            {
+                active = headings.Contains(heading, StringComparer.OrdinalIgnoreCase);
+                if (active && colon >= 0 && line[(colon + 1)..].Trim() is { Length: > 0 } content) output.Add(content);
+                continue;
+            }
+            if (active && line.Length > 0) output.Add(line);
+        }
+        return output;
     }
 
     private static int EstimateExperienceYears(string text, int storedYears)

@@ -39,7 +39,6 @@ import CandidateSavedJobs from "./pages/Candidates/CandidateSavedJobs";
 import CandidateMessages from "./pages/Candidates/CandidateMessages";
 import CandidateSettings from "./pages/Candidates/CandidateSettings";
 import CandidateProfile from "./pages/Candidates/CandidateProfile";
-import CandidateBrowseJobs from "./pages/Candidates/CandidateBrowseJobs";
 
 // ==========================================
 // Candidate Interviews
@@ -119,7 +118,7 @@ function App() {
         <Route path="/user/dashboard" element={<CandidateDashboard />} />
 
         {/* Browse Jobs */}
-        <Route path="/user/browse-jobs" element={<CandidateBrowseJobs />} />
+        <Route path="/user/browse-jobs" element={<Navigate to="/user/dashboard" replace />} />
 
         {/* Applications */}
         <Route path="/user/applications" element={<CandidateApplications />} />

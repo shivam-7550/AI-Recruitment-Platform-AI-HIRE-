@@ -3,10 +3,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Backend.Data;
 public class ApplicationDbContext : DbContext
 {
+    private readonly IHttpContextAccessor? _httpContext;
     public ApplicationDbContext(
-        DbContextOptions<ApplicationDbContext> options)
+        DbContextOptions<ApplicationDbContext> options, IHttpContextAccessor? httpContext = null)
         : base(options)
     {
+        _httpContext = httpContext;
     }
     // =====================================================
     // DbSets represents database entities
@@ -24,6 +26,86 @@ public class ApplicationDbContext : DbContext
     public DbSet<Interview> Interviews { get; set; } = null!;
     public DbSet<Conversation> Conversations { get; set; }
     public DbSet<Message> Messages { get; set; }
+    public DbSet<Skill> Skills { get; set; }
+    public DbSet<JobSkill> JobSkills { get; set; }
+    public DbSet<CandidateSkill> CandidateSkills { get; set; }
+    public DbSet<AIAnalysisResult> AIAnalysisResults { get; set; }
+    public DbSet<ResumeAnalysisResult> ResumeAnalysisResults { get; set; }
+    public DbSet<ApplicationStatusHistory> ApplicationStatusHistory { get; set; }
+    public DbSet<AuditLog> AuditLogs { get; set; }
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        ChangeTracker.DetectChanges();
+        var actor = _httpContext?.HttpContext?.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        Guid? actorId = Guid.TryParse(actor, out var parsedActor) ? parsedActor : null;
+        foreach (var entry in ChangeTracker.Entries<RefreshToken>().Where(e => e.State == EntityState.Added))
+            entry.Entity.CreatedByIp = _httpContext?.HttpContext?.Connection.RemoteIpAddress?.ToString();
+        foreach (var entry in ChangeTracker.Entries<User>().Where(e => e.State == EntityState.Added && e.Entity.Role == "User").ToList())
+        {
+            UserProfiles.Add(new UserProfile { UserId = entry.Entity.Id });
+            UserSettings.Add(new UserSettings { UserId = entry.Entity.Id });
+        }
+        foreach (var entry in ChangeTracker.Entries<JobApplication>().Where(e => e.State == EntityState.Added || (e.State == EntityState.Modified && e.Property(x => x.Status).IsModified)).ToList())
+        {
+            var previous = entry.State == EntityState.Added ? null : entry.Property(x => x.Status).OriginalValue;
+            if (previous == entry.Entity.Status) continue;
+            ApplicationStatusHistory.Add(new ApplicationStatusHistory { ApplicationId = entry.Entity.Id, PreviousStatus = previous, NewStatus = entry.Entity.Status, ChangedByUserId = actorId });
+        }
+        foreach (var entry in ChangeTracker.Entries<Company>().Where(e => e.State == EntityState.Modified && e.Property(x => x.ApprovalStatus).IsModified).ToList())
+        {
+            AuditLogs.Add(new AuditLog { ActorUserId = actorId, Action = "CompanyApprovalStatusChanged", EntityType = "Company", EntityId = entry.Entity.Id, Outcome = entry.Entity.ApprovalStatus });
+        }
+        await SynchronizeSkillsAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SynchronizeSkillsAsync(CancellationToken cancellationToken)
+    {
+        var jobs = ChangeTracker.Entries<Job>().Where(e => e.State == EntityState.Added || (e.State == EntityState.Modified && (e.Property(x => x.Skills).IsModified || e.Property(x => x.PreferredSkills).IsModified))).Select(e => e.Entity).ToList();
+        var profiles = ChangeTracker.Entries<UserProfile>().Where(e => e.State == EntityState.Modified && e.Property(x => x.Skills).IsModified || e.State == EntityState.Added && !string.IsNullOrWhiteSpace(e.Entity.Skills)).Select(e => e.Entity).ToList();
+        var resumes = ChangeTracker.Entries<Resume>().Where(e => e.State == EntityState.Added || (e.State == EntityState.Modified && e.Property(x => x.ExtractedSkills).IsModified)).Select(e => e.Entity).ToList();
+        if (jobs.Count == 0 && profiles.Count == 0 && resumes.Count == 0) return;
+
+        static IEnumerable<string> Split(string? value) => (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(s => s.Length <= 150).Distinct(StringComparer.OrdinalIgnoreCase);
+        async Task<Skill> GetSkill(string name)
+        {
+            var normalized = name.ToUpperInvariant();
+            var skill = Skills.Local.FirstOrDefault(s => s.NormalizedName == normalized) ?? await Skills.FirstOrDefaultAsync(s => s.NormalizedName == normalized, cancellationToken);
+            if (skill != null) return skill;
+            skill = new Skill { Name = name, NormalizedName = normalized };
+            Skills.Add(skill);
+            return skill;
+        }
+        foreach (var job in jobs)
+        {
+            var desired = new Dictionary<Guid, bool>();
+            foreach (var name in Split(job.PreferredSkills)) desired[(await GetSkill(name)).Id] = false;
+            foreach (var name in Split(job.Skills)) desired[(await GetSkill(name)).Id] = true;
+            var existing = await JobSkills.Where(x => x.JobId == job.Id).ToListAsync(cancellationToken);
+            foreach (var link in existing)
+            {
+                if (desired.Remove(link.SkillId, out var required)) link.IsRequired = required;
+                else JobSkills.Remove(link);
+            }
+            foreach (var link in desired) JobSkills.Add(new JobSkill { JobId = job.Id, SkillId = link.Key, IsRequired = link.Value });
+        }
+        foreach (var userId in profiles.Select(p => p.UserId).Concat(resumes.Select(r => r.UserId)).Distinct())
+        {
+            var profile = profiles.LastOrDefault(p => p.UserId == userId) ?? await UserProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+            var resume = resumes.LastOrDefault(r => r.UserId == userId) ?? await Resumes.AsNoTracking().Where(r => r.UserId == userId).OrderByDescending(r => r.UploadedAt).FirstOrDefaultAsync(cancellationToken);
+            var desired = new Dictionary<Guid, string>();
+            foreach (var name in Split(resume?.ExtractedSkills)) desired[(await GetSkill(name)).Id] = "Resume";
+            foreach (var name in Split(profile?.Skills)) desired[(await GetSkill(name)).Id] = "Profile";
+            var existing = await CandidateSkills.Where(x => x.UserId == userId).ToListAsync(cancellationToken);
+            foreach (var link in existing)
+            {
+                if (desired.Remove(link.SkillId, out var source)) { link.Source = source; link.UpdatedAt = DateTime.UtcNow; }
+                else CandidateSkills.Remove(link);
+            }
+            foreach (var link in desired) CandidateSkills.Add(new CandidateSkill { UserId = userId, SkillId = link.Key, Source = link.Value });
+        }
+    }
 
     //===================================================
     // OnModelCreating me Database rules define hote hai
@@ -32,6 +114,55 @@ public class ApplicationDbContext : DbContext
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<User>().Property(x => x.GoogleSubject).HasMaxLength(255);
+        modelBuilder.Entity<User>().HasIndex(x => x.GoogleSubject).IsUnique().HasFilter("[GoogleSubject] IS NOT NULL");
+        modelBuilder.Entity<Skill>().HasIndex(x => x.NormalizedName).IsUnique();
+        modelBuilder.Entity<JobSkill>(entity =>
+        {
+            entity.HasKey(x => new { x.JobId, x.SkillId });
+            entity.HasOne<Job>().WithMany().HasForeignKey(x => x.JobId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Skill>().WithMany().HasForeignKey(x => x.SkillId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => new { x.SkillId, x.JobId });
+        });
+        modelBuilder.Entity<CandidateSkill>(entity =>
+        {
+            entity.HasKey(x => new { x.UserId, x.SkillId });
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Skill>().WithMany().HasForeignKey(x => x.SkillId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => new { x.SkillId, x.UserId });
+        });
+        modelBuilder.Entity<AIAnalysisResult>(entity =>
+        {
+            entity.HasOne<JobApplication>().WithMany().HasForeignKey(x => x.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.RequestedByUserId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasIndex(x => new { x.ApplicationId, x.CreatedAt });
+            entity.Property(x => x.Score).HasPrecision(5, 2);
+            entity.ToTable(t => { t.HasCheckConstraint("CK_AIAnalysisResults_Score", "[Score] BETWEEN 0 AND 100"); t.HasCheckConstraint("CK_AIAnalysisResults_Json", "ISJSON([ResultJson]) = 1"); });
+        });
+        modelBuilder.Entity<ResumeAnalysisResult>(entity =>
+        {
+            entity.HasOne<Resume>().WithMany().HasForeignKey(x => x.ResumeId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.RequestedByUserId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasIndex(x => new { x.ResumeId, x.CreatedAt });
+            entity.Property(x => x.Score).HasPrecision(5, 2);
+            entity.ToTable(t => { t.HasCheckConstraint("CK_ResumeAnalysisResults_Score", "[Score] BETWEEN 0 AND 100"); t.HasCheckConstraint("CK_ResumeAnalysisResults_Json", "ISJSON([ResultJson]) = 1"); });
+        });
+        modelBuilder.Entity<ApplicationStatusHistory>(entity =>
+        {
+            entity.HasOne<JobApplication>().WithMany().HasForeignKey(x => x.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.ChangedByUserId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasIndex(x => new { x.ApplicationId, x.ChangedAt });
+        });
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(x => new { x.ActorUserId, x.CreatedAt });
+        });
+        modelBuilder.Entity<Job>().HasIndex(x => new { x.CompanyId, x.CreatedAt });
+        modelBuilder.Entity<Job>().HasIndex(x => new { x.IsActive, x.LastDateToApply });
+        modelBuilder.Entity<JobApplication>().HasIndex(x => new { x.JobId, x.Status, x.AppliedAt });
+        modelBuilder.Entity<Interview>().HasIndex(x => new { x.ApplicationId, x.ScheduledAt });
+        modelBuilder.Entity<Message>().HasIndex(x => new { x.ConversationId, x.CreatedAt });
         // =================================================
         // User Email Unique
         // =================================================

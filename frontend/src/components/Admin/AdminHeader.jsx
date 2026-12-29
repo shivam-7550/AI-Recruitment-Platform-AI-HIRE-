@@ -13,7 +13,6 @@ export default function AdminHeader({
   subtitle = "Welcome back, Admin! Here's what's happening today.",
   query = "",
   onQueryChange,
-  notifications = [],
   onNotificationsChange,
 }) {
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
@@ -27,11 +26,6 @@ export default function AdminHeader({
     adminApi.profile().catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (!sharedProfile) return;
-    setName(sharedProfile.name || session?.name || "Admin User");
-    setDesignation(sharedProfile.designation || "Platform Administrator");
-  }, [sharedProfile, session?.name]);
 
   const adminName = sharedProfile?.name || session?.name || "Admin User";
   const adminDesignation = sharedProfile?.designation || session?.designation || "Platform Administrator";
@@ -97,7 +91,7 @@ export default function AdminHeader({
           ADMIN PROFILE
       ====================================================== */}
 
-      <button type="button" className="admin-header-user" onClick={() => setShowProfile((value) => !value)}>
+      <button type="button" className="admin-header-user" onClick={() => { setName(adminName); setDesignation(adminDesignation); setShowProfile(!showProfile); }}>
         <div className="admin-header-avatar">{initials}</div>
 
         <div className="admin-header-user-info">

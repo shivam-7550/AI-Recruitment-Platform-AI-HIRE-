@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   CalendarDays,
   Clock3,
@@ -21,8 +21,12 @@ const DEFAULT_FORM = {
   instructions: "",
 };
 
-export default function ScheduleInterviewModal({
-  isOpen,
+export default function ScheduleInterviewModal(props) {
+  if (!props.isOpen) return null;
+  return <InterviewFields key={props.initialData?.id || props.application?.id || "new"} {...props} />;
+}
+
+function InterviewFields({
   onClose,
 
   // Existing selected application
@@ -36,92 +40,30 @@ export default function ScheduleInterviewModal({
   initialData = null,
   mode = "create",
 }) {
-  const [form, setForm] = useState(DEFAULT_FORM);
+  const [form, setForm] = useState(() => initialData ? {
+    round: initialData.round || "Technical",
 
+    interviewType: initialData.interviewType || "Online",
+
+    scheduledAt: convertToDateTimeLocal(initialData.scheduledAt),
+
+    durationMinutes: initialData.durationMinutes || 30,
+
+    meetingLink: initialData.meetingLink || "",
+
+    location: initialData.location || "",
+
+    instructions: initialData.instructions || "",
+  } : DEFAULT_FORM);
   const [selectedApplicationId, setSelectedApplicationId] = useState(
-    application?.id || "",
+    initialData?.applicationId || application?.id || "",
   );
-
-  const [selectedApplication, setSelectedApplication] = useState(
-    application || null,
-  );
-
+  const selectedApplication = applications.find(
+    item => String(item.id) === String(selectedApplicationId),
+  ) || (String(application?.id) === String(selectedApplicationId) ? application : null);
   const [error, setError] = useState("");
-
   const isEdit = mode === "edit";
 
-  // ==========================================
-  // INITIALIZE
-  // ==========================================
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    setError("");
-
-    if (initialData) {
-      setForm({
-        round: initialData.round || "Technical",
-
-        interviewType: initialData.interviewType || "Online",
-
-        scheduledAt: convertToDateTimeLocal(initialData.scheduledAt),
-
-        durationMinutes: initialData.durationMinutes || 30,
-
-        meetingLink: initialData.meetingLink || "",
-
-        location: initialData.location || "",
-
-        instructions: initialData.instructions || "",
-      });
-
-      // Edit mode already has the application
-      setSelectedApplicationId(
-        initialData.applicationId || application?.id || "",
-      );
-
-      setSelectedApplication(application || null);
-
-      return;
-    }
-
-    setForm(DEFAULT_FORM);
-
-    setSelectedApplicationId(application?.id || "");
-
-    setSelectedApplication(application || null);
-  }, [isOpen, initialData, application]);
-
-  // ==========================================
-  // FIND SELECTED APPLICATION
-  // ==========================================
-
-  useEffect(() => {
-    if (!selectedApplicationId) {
-      setSelectedApplication(null);
-      return;
-    }
-
-    const found = applications.find(
-      (item) => String(item.id) === String(selectedApplicationId),
-    );
-
-    if (found) {
-      setSelectedApplication(found);
-    } else if (
-      application &&
-      String(application.id) === String(selectedApplicationId)
-    ) {
-      setSelectedApplication(application);
-    }
-  }, [selectedApplicationId, applications, application]);
-
-  if (!isOpen) {
-    return null;
-  }
 
   // ==========================================
   // CANDIDATE DETAILS
@@ -166,12 +108,6 @@ export default function ScheduleInterviewModal({
     const applicationId = event.target.value;
 
     setSelectedApplicationId(applicationId);
-
-    const found = applications.find(
-      (item) => String(item.id) === String(applicationId),
-    );
-
-    setSelectedApplication(found || null);
 
     setError("");
   }

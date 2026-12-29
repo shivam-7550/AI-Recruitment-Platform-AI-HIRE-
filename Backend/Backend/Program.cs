@@ -24,11 +24,27 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
+using System.Threading.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
+// Staging and production must explicitly select their own database.
+if (!builder.Environment.IsDevelopment() &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")))
+{
+    throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection for this deployment environment.");
+}
 // ============================================================
 // CONTROLLERS
 // ============================================================
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<GoogleIdentityVerifier>();
+builder.Services.AddSingleton<ContactService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("contact", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+});
 // ============================================================
 // HTTP CLIENT
 // ============================================================
@@ -363,6 +379,7 @@ app.UseCors("ReactPolicy");
 // AUTHENTICATION
 // ============================================================
 app.UseAuthentication();
+app.UseRateLimiter();
 // ============================================================
 // AUTHORIZATION
 // ============================================================

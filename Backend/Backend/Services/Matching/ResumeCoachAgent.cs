@@ -3,6 +3,10 @@ using Backend.DTOs.Resume;
 using Backend.Interfaces.Repositories;
 using Backend.Interfaces.Services;
 using Backend.Models;
+using Backend.Data;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace Backend.Services.Matching;
 
@@ -10,11 +14,15 @@ public sealed class ResumeCoachAgent : IResumeCoachAgent
 {
     private readonly IResumeRepository _resumeRepository;
     private readonly IResumeService _resumeService;
+    private readonly ApplicationDbContext _db;
+    private readonly IConfiguration _configuration;
 
-    public ResumeCoachAgent(IResumeRepository resumeRepository, IResumeService resumeService)
+    public ResumeCoachAgent(IResumeRepository resumeRepository, IResumeService resumeService, ApplicationDbContext db, IConfiguration configuration)
     {
         _resumeRepository = resumeRepository;
         _resumeService = resumeService;
+        _db = db;
+        _configuration = configuration;
     }
 
     public async Task<ResumeCoachReportDto> AnalyzeAndCoachAsync(
@@ -50,9 +58,7 @@ public sealed class ResumeCoachAgent : IResumeCoachAgent
 
         resume.ATSScore = score;
         await _resumeRepository.UpdateResumeAsync(resume, cancellationToken);
-        await _resumeRepository.SaveChangesAsync(cancellationToken);
-
-        return new ResumeCoachReportDto
+        var report = new ResumeCoachReportDto
         {
             AnalysisMode = insights.AnalysisMode,
             ATSScore = score,
@@ -65,6 +71,9 @@ public sealed class ResumeCoachAgent : IResumeCoachAgent
             SectionBreakdown = sections,
             TopPriorities = priorities
         };
+        _db.ResumeAnalysisResults.Add(new ResumeAnalysisResult { ResumeId = resume.Id, RequestedByUserId = userId, AnalysisMode = report.AnalysisMode, AlgorithmVersion = "resume-coach-1.0", ModelName = report.AnalysisMode == "AI" ? _configuration["GeminiSettings:Model"] : null, Score = (decimal)score, ResultJson = JsonSerializer.Serialize(report), InputHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))) });
+        await _resumeRepository.SaveChangesAsync(cancellationToken);
+        return report;
     }
 
     private static ResumeSectionScoreDto Section(string key, string label, double weight, double score, string feedback, IEnumerable<string> evidence) =>

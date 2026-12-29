@@ -95,4 +95,22 @@ Apply EF Core migrations to the production database before starting the app. Pro
 
 After deployment, verify HTTPS, registration and login, authorized file downloads, recruitment workflows and the admin report PDF using the public hostname.
 
+### Contact enquiries
+
+The public contact form records enquiries in a private Excel workbook, `Backend/Backend/App_Data/ContactQueries.xlsx` in local development. Configure a persistent private path with `Contact__WorkbookPath` on the host. The workbook contains the enquiry reference, submission time, name, email, subject, message and mail delivery status. It is excluded from Git and publishing.
+
+Set `Contact__Recipient`, `Contact__Smtp__Host`, `Contact__Smtp__Port`, `Contact__Smtp__Username` and `Contact__Smtp__Password` using server secrets (or the equivalent colon-separated .NET user secrets locally). Without working SMTP credentials the enquiry remains stored with a pending delivery status; failed deliveries are recorded separately. Never commit the SMTP password.
+
+### Google Sign-In
+
+Create a Web application OAuth client in Google Auth Platform. Add `http://localhost:5174` to Authorized JavaScript origins for local development, and the production HTTPS origin for the deployed application. This integration uses the Google Identity Services JavaScript callback and verifies signed ID tokens on the backend, so no client secret or OAuth redirect URI is required for this flow.
+
+Configure the client ID locally:
+
+```powershell
+dotnet user-secrets set --project Backend/Backend/Backend.csproj "Authentication:Google:ClientId" "YOUR_CLIENT_ID.apps.googleusercontent.com"
+```
+
+For production use `Authentication__Google__ClientId`. Apply the `AddGoogleAccountLink` migration before deploying. Existing password accounts must confirm their current password when linking for the first time. Company registration remains subject to admin approval; administrators continue using password sign-in.
+
 See [AI-DEMO-SETUP.md](AI-DEMO-SETUP.md) for AI configuration and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system boundaries.

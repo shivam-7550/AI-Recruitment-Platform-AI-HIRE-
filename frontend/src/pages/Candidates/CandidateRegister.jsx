@@ -4,6 +4,7 @@ import { registerUser } from "../../services/authService";
 import AuthShell from "../../components/AuthShell";
 import Input from "../../components/Input";
 import Button from "../../components/Button";
+import GoogleSignIn from "../../components/GoogleSignIn";
 
 function CandidateRegister() {
   const navigate = useNavigate();
@@ -26,6 +27,7 @@ function CandidateRegister() {
         <Input type="password" name="password" label="Create password" placeholder="At least 8 characters" value={data.password} onChange={change} autoComplete="new-password" minLength="8" hint="Use 8+ characters with a mix of letters and numbers." />
         <Button text="Create candidate account" loading={loading} />
       </form>
+      <GoogleSignIn role="User" onSuccess={(result) => navigate(result.role === "Company" ? "/company/dashboard" : "/user/dashboard", { replace: true })} onError={setError} />
       <p className="auth-terms">By continuing, you agree to keep your profile information accurate.</p>
       <p className="auth-footer">Already have an account? <Link to="/login">Sign in</Link></p>
       <div className="auth-switch">Hiring talent? <Link to="/register/company">Create a company account</Link></div>

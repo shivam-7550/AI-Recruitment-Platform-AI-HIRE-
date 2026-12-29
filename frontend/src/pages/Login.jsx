@@ -4,6 +4,7 @@ import { loginUser } from "../services/authService";
 import AuthShell from "../components/AuthShell";
 import Input from "../components/Input";
 import Button from "../components/Button";
+import GoogleSignIn from "../components/GoogleSignIn";
 
 function Login() {
   const navigate = useNavigate();
@@ -12,10 +13,7 @@ function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const handleChange = ({ target }) => { setLoginData((current) => ({ ...current, [target.name]: target.value })); setError(""); };
-  const handleSubmit = async (event) => {
-    event.preventDefault(); setError(""); setLoading(true);
-    try {
-      const result = await loginUser({ email: loginData.email.trim().toLowerCase(), password: loginData.password });
+  const completeLogin = (result) => {
       const routes = { User: "/user/dashboard", Company: "/company/dashboard", Admin: "/admin/dashboard" };
       const legacyReturnKey = `${"hire"}line-return-to`;
       const requested = location.state?.from?.pathname || sessionStorage.getItem("ai-hire-return-to") || sessionStorage.getItem(legacyReturnKey);
@@ -23,12 +21,18 @@ function Login() {
       sessionStorage.removeItem(legacyReturnKey);
       const prefix = result.role === "User" ? "/user/" : `/${result.role?.toLowerCase()}/`;
       navigate(requested?.startsWith(prefix) ? requested : routes[result.role] || "/", { replace: true });
+  };
+  const handleSubmit = async (event) => {
+    event.preventDefault(); setError(""); setLoading(true);
+    try {
+      const result = await loginUser({ email: loginData.email.trim().toLowerCase(), password: loginData.password });
+      completeLogin(result);
     } catch (requestError) { setError(requestError.message || "We could not sign you in. Please try again."); }
     finally { setLoading(false); }
   };
   return (
     <AuthShell eyebrow="Secure account access" title="Welcome back" subtitle="Sign in to continue to your personalized hiring workspace.">
-      {location.state?.role && <p className="auth-alert" role="status">Account created successfully. Sign in to continue.</p>}
+      {location.state?.role && <p className="auth-alert" role="status">{location.state.message || "Account created successfully. Sign in to continue."}</p>}
       {error && <p className="auth-alert">{error}</p>}
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <Input type="email" name="email" label="Work email" placeholder="you@company.com" value={loginData.email} onChange={handleChange} autoComplete="email" />
@@ -36,6 +40,7 @@ function Login() {
         <div className="auth-meta"><span>Your role is detected automatically</span><Link to="/">Back home</Link></div>
         <Button text="Sign in securely" loading={loading} />
       </form>
+      <GoogleSignIn existingPassword={loginData.password} onSuccess={completeLogin} onError={setError} />
       <p className="auth-footer">New to AI-Hire? <Link to="/register/candidate">Create an account</Link></p>
       <div className="auth-switch">Hiring for your team? <Link to="/register/company">Company signup</Link></div>
     </AuthShell>

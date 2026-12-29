@@ -21,4 +21,6 @@ public class UserSettingsDto
     public bool ShowContactInformation { get; set; }
 
     public bool AllowRecruiterSearch { get; set; }
+    public bool PersonalizedJobRecommendations { get; set; }
+    public bool ResumeVisibility { get; set; }
 }

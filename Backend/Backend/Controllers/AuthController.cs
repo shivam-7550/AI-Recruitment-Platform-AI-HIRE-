@@ -3,6 +3,10 @@ using Backend.Interfaces.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Backend.Services.Auth;
+using System.Security.Cryptography;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Backend.Controllers;
 
@@ -11,6 +15,38 @@ namespace Backend.Controllers;
 public sealed class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+
+    public sealed record GoogleRequest([Required, MaxLength(12000)] string Credential, string? Role, string? CompanyName, string? ExistingPassword);
+
+    [HttpGet("google/config")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult GoogleConfig([FromServices] IConfiguration configuration)
+    {
+        var clientId = configuration["Authentication:Google:ClientId"];
+        if (string.IsNullOrWhiteSpace(clientId)) return Ok(new { enabled = false });
+        var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        Response.Cookies.Append("googleNonce", nonce, new CookieOptions { HttpOnly = true, Secure = Request.IsHttps, SameSite = SameSiteMode.Strict, MaxAge = TimeSpan.FromMinutes(10), Path = "/api/auth/google" });
+        return Ok(new { enabled = true, clientId, nonce });
+    }
+
+    [HttpPost("google")]
+    public async Task<IActionResult> GoogleSignIn(GoogleRequest request, [FromServices] GoogleIdentityVerifier verifier, CancellationToken cancellationToken)
+    {
+        var nonce = Request.Cookies["googleNonce"];
+        Response.Cookies.Delete("googleNonce", new CookieOptions { Path = "/api/auth/google" });
+        if (string.IsNullOrWhiteSpace(nonce)) return BadRequest(new { message = "Google sign-in session expired. Please refresh the page and try again." });
+        try
+        {
+            var identity = await verifier.VerifyAsync(request.Credential, nonce, cancellationToken);
+            var result = await _authService.GoogleLoginAsync(identity, request.Role, request.CompanyName, request.ExistingPassword, cancellationToken);
+            if (!result.Success) return Unauthorized(result);
+            if (!string.IsNullOrWhiteSpace(result.Token)) SetRefreshTokenCookie(result);
+            return Ok(result);
+        }
+        catch (SecurityTokenException) { return Unauthorized(new { message = "Google identity verification failed. Please try again." }); }
+        catch (ArgumentException) { return BadRequest(new { message = "Invalid Google sign-in credential." }); }
+        catch (InvalidOperationException) { return StatusCode(503, new { message = "Google sign-in is temporarily unavailable." }); }
+    }
     public AuthController(
         IAuthService authService)
     {

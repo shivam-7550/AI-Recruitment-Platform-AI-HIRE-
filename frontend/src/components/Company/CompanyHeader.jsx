@@ -20,9 +20,7 @@ export default function CompanyHeader({
   const { pathname } = useLocation();
   const session = JSON.parse(sessionStorage.getItem("user") || "null") || {};
   const sharedCompany = useRoleProfile("Company", company);
-  const resolvedCompany = company || sharedCompany
-    ? { ...(company || {}), ...(sharedCompany || {}) }
-    : null;
+  const resolvedCompany = sharedCompany || company;
 
   const [showProfile, setShowProfile] = useState(false);
 

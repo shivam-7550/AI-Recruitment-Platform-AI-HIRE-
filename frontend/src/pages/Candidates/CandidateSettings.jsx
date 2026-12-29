@@ -35,6 +35,8 @@ const initialSettings = {
 
   applicationStatusNotifications: true,
   weeklyJobDigest: true,
+  personalizedJobRecommendations: false,
+  resumeVisibility: false,
 };
 
 export default function CandidateSettings() {
@@ -43,6 +45,7 @@ export default function CandidateSettings() {
   const [settings, setSettings] = useState(initialSettings);
   const [loaded, setLoaded] = useState(false);
   const user = JSON.parse(sessionStorage.getItem("user") || "{}");
+  const [message, setMessage] = useState("");
   useEffect(() => {
     let active = true;
     api("/UserSettings").then((data) => {
@@ -63,7 +66,6 @@ export default function CandidateSettings() {
   const [changingPassword, setChangingPassword] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [message, setMessage] = useState("");
 
   const handleSettingChange = (name) => {
     setSettings((previous) => ({
@@ -296,6 +298,7 @@ export default function CandidateSettings() {
             </div>
 
             <div className="candidate-settings-options">
+              <SettingToggle icon={<BriefcaseBusiness size={18} />} title="Personalized Job Recommendations" description="Save your preference for personalized recommendations." checked={settings.personalizedJobRecommendations} onChange={() => handleSettingChange("personalizedJobRecommendations")} />
               <SettingToggle
                 icon={<BriefcaseBusiness size={18} />}
                 title="Application Status Notifications"
@@ -334,6 +337,7 @@ export default function CandidateSettings() {
             </div>
 
             <div className="candidate-settings-options">
+              <SettingToggle icon={<Eye size={18} />} title="Resume visibility preference" description="Set your visibility preference. Resumes already submitted with an application remain available to that employer." checked={settings.resumeVisibility} onChange={() => handleSettingChange("resumeVisibility")} />
               <SettingToggle
                 icon={<Eye size={18} />}
                 title="Profile Visibility"

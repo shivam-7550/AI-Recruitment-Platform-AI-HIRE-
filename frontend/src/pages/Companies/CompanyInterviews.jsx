@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import usePageLoad from "../../hooks/usePageLoad";
+import { useMemo, useState } from "react";
 
 import { Link, Navigate } from "react-router-dom";
 
@@ -30,6 +31,23 @@ import { companyApi, jobsApi, interviewApi } from "../../services/api.js";
 import "../../styles/CompanyCSS/CompanyInterviews.css";
 
 export default function CompanyInterviews() {
+  const [decisionBusy, setDecisionBusy] = useState(false);
+  const [decisionMessage, setDecisionMessage] = useState("");
+
+  async function updateCandidateDecision(interview, status) {
+    if (!interview?.applicationId || decisionBusy) return;
+    setDecisionBusy(true);
+    setDecisionMessage("");
+    try {
+      await companyApi.updateStatus(interview.applicationId, status);
+      setApplications((current) => current.map((item) => String(getApplicationId(item)) === String(interview.applicationId) ? { ...item, status, applicationStatus: status } : item));
+      setDecisionMessage(`Candidate status updated to ${status}.`);
+    } catch (error) {
+      setDecisionMessage(error.message || "Unable to update candidate status.");
+    } finally {
+      setDecisionBusy(false);
+    }
+  }
   // =======================================================
   // SESSION
   // =======================================================
@@ -92,22 +110,6 @@ export default function CompanyInterviews() {
   // INITIAL LOAD
   // =======================================================
 
-  useEffect(() => {
-    if (!userId) {
-      setLoading(false);
-
-      setError("Unable to identify the logged-in company.");
-
-      return;
-    }
-
-    loadInterviewData();
-  }, [userId]);
-
-  // =======================================================
-  // LOAD ALL DATA
-  // =======================================================
-
   async function loadInterviewData() {
     setLoading(true);
     setError("");
@@ -161,6 +163,24 @@ export default function CompanyInterviews() {
       setLoading(false);
     }
   }
+
+  usePageLoad(userId || "missing", () => {
+    if (!userId) {
+      setLoading(false);
+
+      setError("Unable to identify the logged-in company.");
+
+      return;
+    }
+
+    loadInterviewData();
+  });
+
+  // =======================================================
+  // LOAD ALL DATA
+  // =======================================================
+
+
 
   // =======================================================
   // LOAD COMPANY APPLICATIONS
@@ -325,16 +345,7 @@ export default function CompanyInterviews() {
     );
   }
 
-  function getApplicationContact(application) {
-    return (
-      application?.contact ||
-      application?.phone ||
-      application?.candidate?.contact ||
-      application?.candidate?.phone ||
-      application?.user?.phone ||
-      "-"
-    );
-  }
+
 
   function getApplicationJobTitle(application) {
     const jobId = getApplicationJobId(application);
@@ -967,7 +978,7 @@ export default function CompanyInterviews() {
                 <article
                   key={interview.id}
                   className="company-interview-card"
-                  onClick={() => setSelectedInterview(interview)}
+                  onClick={() => { setDecisionMessage(""); setSelectedInterview(interview); }}
                 >
                   <div className="company-interview-card-header">
                     <div className="company-interview-candidate">
@@ -1045,6 +1056,7 @@ export default function CompanyInterviews() {
                       onClick={(event) => {
                         event.stopPropagation();
 
+                        setDecisionMessage("");
                         setSelectedInterview(interview);
                       }}
                     >
@@ -1302,6 +1314,18 @@ export default function CompanyInterviews() {
                   </button>
                 </div>
               </section>
+              {normalizeStatus(selectedInterview.status) === "completed" && (
+                <section className="company-interview-modal-section">
+                  <h4>Candidate Decision</h4>
+                  <p>Application status: {getApplicationStatus(applications.find((item) => String(getApplicationId(item)) === String(selectedInterview.applicationId)))}</p>
+                  <div className="company-interview-status-actions">
+                    <button type="button" className="company-interview-status-btn completed" disabled={decisionBusy} onClick={() => updateCandidateDecision(selectedInterview, "Shortlisted")}>Shortlist</button>
+                    <button type="button" className="company-interview-status-btn completed" disabled={decisionBusy} onClick={() => updateCandidateDecision(selectedInterview, "Hired")}>Hire</button>
+                    <button type="button" className="company-interview-status-btn cancelled" disabled={decisionBusy} onClick={() => updateCandidateDecision(selectedInterview, "Rejected")}>Reject</button>
+                  </div>
+                  {decisionMessage && <p role="status">{decisionMessage}</p>}
+                </section>
+              )}
             </div>
           </div>
         </div>

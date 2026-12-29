@@ -4,6 +4,7 @@ import { registerUser } from "../../services/authService";
 import AuthShell from "../../components/AuthShell";
 import Input from "../../components/Input";
 import Button from "../../components/Button";
+import GoogleSignIn from "../../components/GoogleSignIn";
 
 function CompanyRegister() {
   const navigate = useNavigate();
@@ -26,6 +27,7 @@ function CompanyRegister() {
         <Input type="password" name="password" label="Create password" placeholder="At least 8 characters" value={data.password} onChange={change} autoComplete="new-password" minLength="8" hint="Use 8+ characters with a mix of letters and numbers." />
         <Button text="Create company account" loading={loading} />
       </form>
+      <GoogleSignIn role="Company" companyName={data.name} onSuccess={(result) => result.token ? navigate(result.role === "Company" ? "/company/dashboard" : "/user/dashboard", { replace: true }) : navigate("/login", { state: { role: result.role, message: result.message } })} onError={setError} />
       <p className="auth-terms">Company accounts may require administrator approval before jobs can be published.</p>
       <p className="auth-footer">Already registered? <Link to="/login">Sign in</Link></p>
       <div className="auth-switch">Looking for work? <Link to="/register/candidate">Candidate signup</Link></div>

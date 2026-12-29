@@ -1,0 +1,10 @@
+{
+  "rewrites": [
+    { "source": "/login/:path*", "destination": "/index.html" },
+    { "source": "/register/:path*", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/user/:path*", "destination": "/index.html" },
+    { "source": "/company/:path*", "destination": "/index.html" },
+    { "source": "/admin/:path*", "destination": "/index.html" }
+  ]
+}

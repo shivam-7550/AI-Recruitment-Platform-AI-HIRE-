@@ -146,7 +146,7 @@ export default function CandidateBrowseJobs() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [session?.role]);
 
   // ==========================================
   // Employment Types

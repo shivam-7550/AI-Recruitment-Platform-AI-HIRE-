@@ -1,3 +1,4 @@
+import usePageLoad from "../../hooks/usePageLoad";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import {
@@ -432,11 +433,7 @@ export default function CompanyMessage() {
        * Avoid duplicate loading for the same
        * conversation caused by React state changes.
        */
-      if (
-        loadedConversationRef.current === String(conversationId) &&
-        selectedConversation?.conversationId &&
-        String(selectedConversation.conversationId) === String(conversationId)
-      ) {
+      if (loadedConversationRef.current === String(conversationId)) {
         return;
       }
 
@@ -528,14 +525,14 @@ export default function CompanyMessage() {
         setLoadingConversation(false);
       }
     },
-    [loadUnreadCount, selectedConversation?.conversationId],
+    [loadUnreadCount],
   );
 
   /* =======================================================
      INITIAL DATA LOAD
      ======================================================= */
 
-  useEffect(() => {
+  usePageLoad(session, () => {
     if (!session) {
       return;
     }
@@ -543,65 +540,37 @@ export default function CompanyMessage() {
     loadCompany();
     loadConversations();
     loadUnreadCount();
-  }, [session, loadCompany, loadConversations, loadUnreadCount]);
+  });
 
   /* =======================================================
      URL → SELECTED CONVERSATION
      ======================================================= */
 
+  if (requestedConversationId !== selectedConversationId) {
+    setSelectedConversationId(requestedConversationId);
+    setMobileChatOpen(Boolean(requestedConversationId));
+    setSelectedConversation(null);
+    setMessages([]);
+  }
+
   useEffect(() => {
-    if (!requestedConversationId) {
-      return;
-    }
-
-    if (String(requestedConversationId) !== String(selectedConversationId)) {
-      /*
-       * New URL conversation:
-       * allow it to load again.
-       */
-      loadedConversationRef.current = null;
-
-      setSelectedConversationId(requestedConversationId);
-
-      setMobileChatOpen(true);
-    }
-  }, [requestedConversationId, selectedConversationId]);
+    loadedConversationRef.current = null;
+  }, [requestedConversationId]);
 
   /* =======================================================
      LOAD WHEN SELECTED CONVERSATION CHANGES
      ======================================================= */
 
-  useEffect(() => {
-    if (!selectedConversationId) {
-      return;
-    }
-
-    /*
-     * If conversations haven't loaded yet,
-     * wait for them.
-     */
-    if (loadingConversations) {
-      return;
-    }
-
-    const exists = conversations.some(
-      (conversation) =>
-        String(conversation.conversationId) === String(selectedConversationId),
-    );
-
-    if (!exists) {
-      setConversationError("This conversation could not be found.");
-
-      return;
-    }
-
-    loadMessages(selectedConversationId);
-  }, [
-    selectedConversationId,
-    loadingConversations,
-    conversations,
-    loadMessages,
-  ]);
+  const conversationFound = conversations.some(
+    item => String(item.conversationId) === String(selectedConversationId),
+  );
+  const conversationKey = selectedConversationId && !loadingConversations
+    ? selectedConversationId + ":" + conversationFound
+    : null;
+  usePageLoad(conversationKey, () => {
+    if (conversationFound) loadMessages(selectedConversationId);
+    else setConversationError("This conversation could not be found.");
+  });
 
   /* =======================================================
      FILTERED CONVERSATIONS
@@ -665,7 +634,6 @@ export default function CompanyMessage() {
         loadedConversationRef.current = null;
       }
 
-      setSelectedConversationId(conversationId);
 
       setConversationError("");
 

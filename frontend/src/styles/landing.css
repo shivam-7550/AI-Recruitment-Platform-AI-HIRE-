@@ -160,3 +160,16 @@
 
   .landing-page .landing-intelligence .intelligence-grid { margin-top: 34px; }
 }
+.landing-contact { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; max-width: 1120px; margin: 0 auto 80px; padding: 40px; border: 1px solid #dde7eb; border-radius: 24px; background: #f5faf9; }
+.landing-contact h2 { font-size: clamp(28px, 4vw, 44px); color: #14283c; margin: 12px 0; letter-spacing: -.04em; }
+.landing-contact > div > p:last-child { color: #526276; line-height: 1.7; }
+.landing-contact-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.landing-contact-form label { display: grid; gap: 7px; font-size: 13px; font-weight: 700; color: #263a4b; }
+.landing-contact-form input, .landing-contact-form textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: 12px; border: 1px solid #ccdce0; border-radius: 9px; font: inherit; font-weight: 400; background: #fff; color: #172033; }
+.landing-contact-form textarea { resize: vertical; }
+.landing-contact-form .contact-full { grid-column: 1 / -1; }
+.landing-contact-form .contact-honeypot { position: absolute; left: -10000px; height: 1px; overflow: hidden; }
+.contact-note, .contact-result { margin: 0; color: #526276; font-size: 13px; line-height: 1.5; }
+.landing-contact-form button { border: 0; justify-self: start; cursor: pointer; }
+.landing-contact-form button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 760px) { .landing-contact { grid-template-columns: 1fr; gap: 24px; margin: 0 16px 50px; padding: 24px; } .landing-contact-form { grid-template-columns: 1fr; } }

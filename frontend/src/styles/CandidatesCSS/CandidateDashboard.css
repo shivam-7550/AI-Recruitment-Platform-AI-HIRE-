@@ -794,6 +794,22 @@ JOB CARD FOOTER - COMPACT
   background: #f4f4f4;
 }
 
+.candidate-dashboard-job-card-footer .candidate-dashboard-apply-button {
+  flex: 1;
+  background: #087c79;
+  border-color: #087c79;
+  color: #fff;
+}
+
+.candidate-dashboard-job-card-footer .candidate-dashboard-apply-button:hover:not(:disabled) {
+  background: #066b68;
+}
+
+.candidate-dashboard-job-card-footer .candidate-dashboard-apply-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 /* =========================================================
    LOADING
    ========================================================= */

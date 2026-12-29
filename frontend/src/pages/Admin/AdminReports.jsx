@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import usePageLoad from "../../hooks/usePageLoad";
+import { useMemo, useState } from "react";
 import {
   Activity,
   BriefcaseBusiness,
@@ -97,9 +98,7 @@ const formatNumber = (value) => {
   return new Intl.NumberFormat("en-IN").format(Number(value || 0));
 };
 
-const formatPercent = (value) => {
-  return `${Number(value || 0).toFixed(1)}%`;
-};
+
 
 const normalizeDate = (value) => {
   if (!value) return "";
@@ -354,9 +353,7 @@ export default function AdminReports() {
     }
   };
 
-  useEffect(() => {
-    loadReports();
-  }, []);
+  usePageLoad(true, () => loadReports());
 
   const applyFilter = () => {
     if (!fromDate || !toDate) {

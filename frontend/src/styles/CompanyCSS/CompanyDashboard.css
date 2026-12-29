@@ -691,15 +691,15 @@
   display: grid;
 
   grid-template-columns:
-    minmax(160px, 1.5fr)
-    minmax(130px, 1fr)
-    110px
-    100px
-    100px;
+    minmax(0, 1.4fr)
+    minmax(0, 1.15fr)
+    minmax(0, 1fr)
+    minmax(0, 0.9fr)
+    minmax(0, 1fr);
 
   align-items: center;
 
-  gap: 16px;
+  gap: clamp(8px, 1vw, 16px);
 
   padding: 14px 22px;
 }
@@ -721,6 +721,8 @@
   text-transform: uppercase;
 
   letter-spacing: 0.4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .company-application-list article {
@@ -791,6 +793,8 @@
 
 .company-application-list article > em {
   width: max-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 
   padding: 5px 9px;
 
@@ -817,7 +821,7 @@
 }
 
 .company-application-list article > b > i {
-  width: 70px;
+  width: min(70px, 100%);
   height: 4px;
 
   display: block;

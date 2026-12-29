@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { candidateApi } from "../../services/api";
@@ -12,30 +12,12 @@ export default function CandidateHeader({ title, subtitle }) {
 
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
 
-  const sharedProfile = useRoleProfile("User");
-  const [profile, setProfile] = useState(sharedProfile || {});
+  const profile = useRoleProfile("User") || {};
 
   useEffect(() => {
-    if (sharedProfile) setProfile(sharedProfile);
-  }, [sharedProfile]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function loadHeader() {
-      const profileResult = await candidateApi.profile();
-
-      if (!mounted) return;
-
-      setProfile(profileResult || {});
-    }
-
-    loadHeader().catch(() => {});
-
-    return () => {
-      mounted = false;
-    };
+    candidateApi.profile().catch(() => {});
   }, []);
+
 
   const displayName = profile.name || session?.name || "Candidate";
   const displayDesignation =

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { Navigate, Link, useNavigate } from "react-router-dom";
+import usePageLoad from "../../hooks/usePageLoad";
+import { useMemo, useState } from "react";
+import { Navigate, Link } from "react-router-dom";
 
 import {
   BriefcaseBusiness,
@@ -26,7 +27,7 @@ import "../../styles/CompanyCSS/CompanyPostedJobs.css";
 export default function CompanyPostedJobs() {
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
 
-  const navigate = useNavigate();
+
 
   const [company, setCompany] = useState(null);
   const [jobs, setJobs] = useState([]);
@@ -74,15 +75,6 @@ export default function CompanyPostedJobs() {
   // LOAD COMPANY + JOBS
   // ==========================================
 
-  useEffect(() => {
-    if (!userId) {
-      setLoading(false);
-      return;
-    }
-
-    loadPostedJobs();
-  }, [userId]);
-
   async function loadPostedJobs() {
     setLoading(true);
     setError("");
@@ -111,6 +103,17 @@ export default function CompanyPostedJobs() {
       setLoading(false);
     }
   }
+
+  usePageLoad(userId || "missing", () => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
+    loadPostedJobs();
+  });
+
+
 
   // ==========================================
   // SEARCH

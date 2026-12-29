@@ -1,3 +1,4 @@
+import usePageLoad from "../../hooks/usePageLoad";
 // import { useEffect, useMemo, useState } from "react";
 // import { Link, Navigate, useNavigate } from "react-router-dom";
 // import {
@@ -526,7 +527,6 @@ import {
   MessageCircle,
   Search,
   Send,
-  UserRound,
 } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
@@ -548,34 +548,7 @@ function getSession() {
   }
 }
 
-function tokenUserId(token) {
-  if (!token) {
-    return null;
-  }
 
-  try {
-    const payload = token.split(".")[1];
-
-    if (!payload) {
-      return null;
-    }
-
-    const decoded = JSON.parse(
-      atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
-    );
-
-    return (
-      decoded[
-        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
-      ] ||
-      decoded.sub ||
-      decoded.userId ||
-      null
-    );
-  } catch {
-    return null;
-  }
-}
 
 function getDateValue(value) {
   if (!value) {
@@ -694,7 +667,6 @@ export default function CandidateMessage() {
 
   const session = useMemo(() => getSession(), []);
 
-  const userId = session?.userId || tokenUserId(session?.token);
 
   const requestedConversationId = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -825,7 +797,7 @@ export default function CandidateMessage() {
   // INITIAL LOAD
   // ==========================================================
 
-  useEffect(() => {
+  usePageLoad(session?.role, () => {
     if (!session || session.role !== "User") {
       return;
     }
@@ -833,25 +805,21 @@ export default function CandidateMessage() {
     loadProfile();
     loadConversations();
     loadUnreadCount();
-  }, [session, loadProfile, loadConversations, loadUnreadCount]);
+  });
 
   // ==========================================================
   // SYNC URL -> SELECTED CONVERSATION
   // ==========================================================
 
-  useEffect(() => {
-    if (!requestedConversationId) {
-      setSelectedConversationId(null);
-      setSelectedConversation(null);
-      setMessages([]);
-      setMobileChatOpen(false);
-
-      return;
-    }
-
+  if (requestedConversationId !== selectedConversationId) {
     setSelectedConversationId(requestedConversationId);
+    setMobileChatOpen(Boolean(requestedConversationId));
+    setSelectedConversation(null);
+    setMessages([]);
+  }
 
-    setMobileChatOpen(true);
+  useEffect(() => {
+    if (!requestedConversationId) loadedConversationRef.current = null;
   }, [requestedConversationId]);
 
   // ==========================================================
@@ -863,7 +831,6 @@ export default function CandidateMessage() {
       return;
     }
 
-    setSelectedConversationId(conversationId);
     setMobileChatOpen(true);
 
     navigate(`/user/messages?conversationId=${conversationId}`, {
@@ -950,32 +917,16 @@ export default function CandidateMessage() {
   // SELECTED CONVERSATION EFFECT
   // ==========================================================
 
-  useEffect(() => {
-    if (!selectedConversationId) {
-      return;
-    }
-
-    if (loadingConversations) {
-      return;
-    }
-
-    const exists = conversations.some(
-      (item) => String(item.conversationId) === String(selectedConversationId),
-    );
-
-    if (!exists) {
-      setConversationError("This conversation could not be found.");
-
-      return;
-    }
-
-    loadMessages(selectedConversationId);
-  }, [
-    selectedConversationId,
-    loadingConversations,
-    conversations,
-    loadMessages,
-  ]);
+  const conversationFound = conversations.some(
+    item => String(item.conversationId) === String(selectedConversationId),
+  );
+  const conversationKey = selectedConversationId && !loadingConversations
+    ? selectedConversationId + ":" + conversationFound
+    : null;
+  usePageLoad(conversationKey, () => {
+    if (conversationFound) loadMessages(selectedConversationId);
+    else setConversationError("This conversation could not be found.");
+  });
 
   // ==========================================================
   // FILTER CONVERSATIONS

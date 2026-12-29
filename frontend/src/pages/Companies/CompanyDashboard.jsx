@@ -1,3 +1,4 @@
+import usePageLoad from "../../hooks/usePageLoad";
 // import { useEffect, useMemo, useRef, useState } from "react";
 // import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
@@ -1038,32 +1039,16 @@
 //   }
 // }
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
-import {
-  BarChart3,
-  Bell,
-  BriefcaseBusiness,
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  FileText,
-  Plus,
-  Search,
-  ShieldCheck,
-  TrendingUp,
-  UserCheck,
-  UserRound,
-  Users,
-  X,
-} from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, ChevronRight, FileText, Plus, Search, ShieldCheck, TrendingUp, UserCheck, Users } from "lucide-react";
 
 import RoleDashboard from "../../components/RoleDashboard";
 import CompanySidebar from "../../components/Company/CompanySidebar";
 import { CompanyWorkspace } from "../WorkspaceModules";
 
-import { companyApi, jobsApi, notificationApi } from "../../services/api";
+import { companyApi, jobsApi } from "../../services/api";
 
 import "../../styles/CompanyCSS/CompanyDashboard.css";
 import CompanyHeader from "../../components/Company/CompanyHeader";
@@ -1074,20 +1059,15 @@ export default function CompanyDashboard() {
 
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
 
-  const notificationRef = useRef(null);
-  const profileRef = useRef(null);
 
   const [company, setCompany] = useState(null);
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
-  const [notifications, setNotifications] = useState([]);
 
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [postMessage, setPostMessage] = useState("");
 
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
 
   const [jobForm, setJobForm] = useState({
     title: "",
@@ -1116,23 +1096,14 @@ export default function CompanyDashboard() {
   // LOAD DASHBOARD
   // ==========================================
 
-  useEffect(() => {
-    if (!userId || session?.role !== "Company") {
-      return;
-    }
-
-    loadDashboard();
-  }, [userId, session?.role]);
-
   async function loadDashboard() {
     setLoading(true);
 
     try {
-      const [companyResult, jobsResult, notificationsResult] =
+      const [companyResult, jobsResult] =
         await Promise.allSettled([
           companyApi.byUser(userId),
           jobsApi.all(),
-          notificationApi.mine(),
         ]);
 
       const companyData =
@@ -1147,14 +1118,6 @@ export default function CompanyDashboard() {
         : [];
 
       setJobs(ownJobs);
-
-      if (notificationsResult.status === "fulfilled") {
-        setNotifications(
-          Array.isArray(notificationsResult.value)
-            ? notificationsResult.value
-            : [],
-        );
-      }
 
       const applicationResults = await Promise.allSettled(
         ownJobs.map((job) => companyApi.applicants(job.id)),
@@ -1176,30 +1139,9 @@ export default function CompanyDashboard() {
     }
   }
 
-  // ==========================================
-  // CLOSE DROPDOWNS ON OUTSIDE CLICK
-  // ==========================================
+  usePageLoad(session?.role === "Company" ? userId : null, () => loadDashboard());
 
-  useEffect(() => {
-    function handleOutsideClick(event) {
-      if (
-        notificationRef.current &&
-        !notificationRef.current.contains(event.target)
-      ) {
-        setShowNotifications(false);
-      }
 
-      if (profileRef.current && !profileRef.current.contains(event.target)) {
-        setShowProfile(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleOutsideClick);
-
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-    };
-  }, []);
 
   // ==========================================
   // FILTER JOBS
@@ -1239,65 +1181,6 @@ export default function CompanyDashboard() {
     item.status?.toLowerCase().includes("hire"),
   );
 
-  const unread = notifications.filter((item) => !item.isRead).length;
-
-  const recentNotifications = useMemo(() => {
-    return [...notifications]
-      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
-      .slice(0, 5);
-  }, [notifications]);
-
-  // ==========================================
-  // NOTIFICATION
-  // ==========================================
-
-  async function handleNotificationClick(notification) {
-    try {
-      if (notification && !notification.isRead) {
-        await notificationApi.read(notification.id);
-
-        setNotifications((current) =>
-          current.map((item) =>
-            item.id === notification.id
-              ? {
-                  ...item,
-                  isRead: true,
-                }
-              : item,
-          ),
-        );
-      }
-
-      if (notification?.jobId) {
-        setShowNotifications(false);
-        navigate("/company/posted-jobs");
-      }
-    } catch (error) {
-      console.error("Notification error:", error);
-
-      setPostMessage(error?.message || "Unable to open notification.");
-    }
-  }
-
-  async function markAllNotificationsAsRead() {
-    const unreadItems = notifications.filter((item) => !item.isRead);
-
-    if (!unreadItems.length) {
-      return;
-    }
-
-    await Promise.allSettled(
-      unreadItems.map((item) => notificationApi.read(item.id)),
-    );
-
-    setNotifications((current) =>
-      current.map((item) => ({
-        ...item,
-        isRead: true,
-      })),
-    );
-  }
-
   // ==========================================
   // JOB FORM
   // ==========================================
@@ -1336,19 +1219,7 @@ export default function CompanyDashboard() {
   // LOGOUT
   // ==========================================
 
-  function logout() {
-    fetch("/api/Auth/logout", {
-      method: "POST",
-    }).catch(() => {});
 
-    sessionStorage.removeItem("user");
-    sessionStorage.removeItem("accessToken");
-    sessionStorage.removeItem("refreshToken");
-
-    navigate("/login", {
-      replace: true,
-    });
-  }
 
   // ==========================================
   // AUTH
@@ -1394,7 +1265,6 @@ export default function CompanyDashboard() {
     );
   }
 
-  const companyInitial = company.companyName?.slice(0, 1)?.toUpperCase() || "C";
 
   return (
     <div className="company-dashboard">

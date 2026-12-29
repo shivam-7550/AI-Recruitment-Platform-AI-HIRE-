@@ -1,4 +1,4 @@
-const BASE_URL = "/api/Auth";
+const BASE_URL = "/api/auth";
 
 // ==========================================
 // Helper: Parse API Response
@@ -7,7 +7,7 @@ const BASE_URL = "/api/Auth";
 async function parseResponse(response) {
   const contentType = response.headers.get("content-type") || "";
 
-  if (contentType.includes("application/json")) {
+  if (contentType.includes("application/json") || contentType.includes("+json")) {
     return await response.json();
   }
 
@@ -63,6 +63,19 @@ export async function loginUser(userData) {
     throw new Error(data?.message || data?.title || "Login Failed");
   }
 
+  storeAuthSession(data);
+  return data;
+}
+
+export async function googleSignIn(credential, options = {}) {
+  const response = await fetch(`${BASE_URL}/google`, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ credential, ...options }) });
+  const data = await parseResponse(response);
+  if (!response.ok) throw new Error(data.message || data.title || "Google sign-in failed.");
+  if (data.token) storeAuthSession(data);
+  return data;
+}
+
+function storeAuthSession(data) {
   // ==========================================
   // Store Authentication Information
   // ==========================================
@@ -85,7 +98,6 @@ export async function loginUser(userData) {
     }),
   );
 
-  return data;
 }
 
 // ==========================================

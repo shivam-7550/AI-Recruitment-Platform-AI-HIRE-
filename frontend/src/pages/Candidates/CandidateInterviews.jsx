@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import usePageLoad from "../../hooks/usePageLoad";
+import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -41,16 +42,6 @@ export default function CandidateInterviews() {
   // LOAD INTERVIEWS
   // =========================================================
 
-  useEffect(() => {
-    if (!userId) {
-      setLoading(false);
-      setError("Unable to identify the logged-in candidate.");
-      return;
-    }
-
-    loadInterviews();
-  }, [userId]);
-
   async function loadInterviews() {
     try {
       setError("");
@@ -85,6 +76,18 @@ export default function CandidateInterviews() {
       setLoading(false);
     }
   }
+
+  usePageLoad(userId || "missing", () => {
+    if (!userId) {
+      setLoading(false);
+      setError("Unable to identify the logged-in candidate.");
+      return;
+    }
+
+    loadInterviews();
+  });
+
+
 
   // =========================================================
   // REFRESH

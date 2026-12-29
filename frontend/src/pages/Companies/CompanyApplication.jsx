@@ -1,28 +1,12 @@
+import usePageLoad from "../../hooks/usePageLoad";
 /* =========================================================
    COMPANY APPLICATION PAGE
    ========================================================= */
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
-import {
-  Award,
-  BriefcaseBusiness,
-  CalendarDays,
-  ChevronRight,
-  Download,
-  FileText,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Users,
-  X,
-} from "lucide-react";
+import { Award, BriefcaseBusiness, CalendarDays, ChevronRight, Download, MessageCircle, RefreshCw, Search, ShieldCheck, Sparkles, Users, X } from "lucide-react";
 
 import CompanySidebar from "../../components/Company/CompanySidebar";
 import CompanyHeader from "../../components/Company/CompanyHeader";
@@ -228,6 +212,9 @@ function CompanyApplication() {
   const [interviewModalOpen, setInterviewModalOpen] = useState(false);
 
   const [interviewForm, setInterviewForm] = useState({
+    round: "Technical",
+    interviewType: "Online",
+    location: "",
     scheduledAt: "",
     durationMinutes: 30,
     meetingLink: "",
@@ -237,6 +224,25 @@ function CompanyApplication() {
   const [interviewError, setInterviewError] = useState("");
 
   const [interviewSuccess, setInterviewSuccess] = useState("");
+  const [updatingApplicationStatus, setUpdatingApplicationStatus] = useState(false);
+  const [applicationStatusMessage, setApplicationStatusMessage] = useState("");
+
+  async function updateApplicationStatus(application, status) {
+    const id = getApplicationId(application);
+    if (!id || updatingApplicationStatus || getApplicationStatus(application) === status) return;
+    setUpdatingApplicationStatus(true);
+    setApplicationStatusMessage("");
+    try {
+      const updated = await companyApi.updateStatus(id, status);
+      setApplications((current) => current.map((item) => String(getApplicationId(item)) === String(id) ? { ...item, ...updated, status, applicationStatus: status } : item));
+      setSelectedApplication((current) => current && String(getApplicationId(current)) === String(id) ? { ...current, ...updated, status, applicationStatus: status } : current);
+      setApplicationStatusMessage(`Application updated to ${status}.`);
+    } catch (error) {
+      setApplicationStatusMessage(error.message || "Unable to update application status.");
+    } finally {
+      setUpdatingApplicationStatus(false);
+    }
+  }
 
   /* =======================================================
      LOAD COMPANY + JOBS + APPLICATIONS
@@ -370,14 +376,10 @@ function CompanyApplication() {
      INITIAL LOAD
      ======================================================= */
 
-  useEffect(() => {
-    if (role !== "Company" || !userId) {
-      setLoading(false);
-      return;
-    }
-
-    loadApplications();
-  }, [role, userId]);
+  usePageLoad(role + ":" + userId, () => {
+    if (role === "Company" && userId) loadApplications();
+    else setLoading(false);
+  });
 
   /* =======================================================
      FILTER APPLICATIONS
@@ -428,6 +430,7 @@ function CompanyApplication() {
 
   const openApplication = (application) => {
     setSelectedApplication(application);
+    setApplicationStatusMessage("");
 
     setAiAnalysis(null);
 
@@ -662,6 +665,9 @@ function CompanyApplication() {
     setInterviewSuccess("");
 
     setInterviewForm({
+      round: "Technical",
+      interviewType: "Online",
+      location: "",
       scheduledAt: "",
       durationMinutes: 30,
       meetingLink: "",
@@ -713,6 +719,20 @@ function CompanyApplication() {
       return;
     }
 
+    const scheduledDate = new Date(interviewForm.scheduledAt);
+    if (Number.isNaN(scheduledDate.getTime()) || scheduledDate <= new Date()) {
+      setInterviewError("Please select a future interview date and time.");
+      return;
+    }
+    if (interviewForm.interviewType === "Online" && !interviewForm.meetingLink.trim()) {
+      setInterviewError("Meeting link is required for online interviews.");
+      return;
+    }
+    if (interviewForm.interviewType === "InPerson" && !interviewForm.location.trim()) {
+      setInterviewError("Location is required for in-person interviews.");
+      return;
+    }
+
     try {
       setInterviewLoading(true);
 
@@ -723,13 +743,15 @@ function CompanyApplication() {
       const payload = {
         applicationId,
 
-        scheduledAt: new Date(interviewForm.scheduledAt).toISOString(),
+        round: interviewForm.round,
+        interviewType: interviewForm.interviewType,
+        scheduledAt: scheduledDate.toISOString(),
 
         durationMinutes: Number(interviewForm.durationMinutes) || 30,
 
-        meetingLink: interviewForm.meetingLink?.trim() || null,
-
-        notes: interviewForm.notes?.trim() || null,
+        meetingLink: interviewForm.interviewType === "Online" ? interviewForm.meetingLink.trim() : null,
+        location: interviewForm.interviewType === "InPerson" ? interviewForm.location.trim() : null,
+        instructions: interviewForm.notes?.trim() || null,
       };
 
       await interviewApi.create(payload);
@@ -1022,43 +1044,6 @@ function CompanyApplication() {
 
                 const status = getApplicationStatus(application);
 
-                const email =
-                  application?.email ||
-                  application?.candidateEmail ||
-                  application?.Email ||
-                  "Email not available";
-
-                const contact =
-                  application?.contact ||
-                  application?.phone ||
-                  application?.phoneNumber ||
-                  application?.Contact ||
-                  application?.Phone ||
-                  "Not available";
-
-                const qualification =
-                  application?.qualification ||
-                  application?.Qualification ||
-                  "Not specified";
-
-                const experience =
-                  application?.experience ?? application?.Experience ?? 0;
-
-                const skills = normalizeList(
-                  application?.skills || application?.Skills,
-                );
-
-                const appliedAt =
-                  application?.appliedAt ||
-                  application?.createdAt ||
-                  application?.AppliedAt ||
-                  application?.CreatedAt;
-
-                const resumeFileName =
-                  application?.resumeFileName ||
-                  application?.ResumeFileName ||
-                  "Resume";
-
                 return (
                   <article
                     key={applicationId}
@@ -1257,6 +1242,13 @@ function CompanyApplication() {
                 >
                   {getApplicationStatus(selectedApplication)}
                 </strong>
+              </div>
+              <div className="company-application-decision">
+                <label htmlFor="application-decision">Update application status</label>
+                <select id="application-decision" value={getApplicationStatus(selectedApplication)} disabled={updatingApplicationStatus} onChange={(event) => updateApplicationStatus(selectedApplication, event.target.value)}>
+                  {[["Applied", "Applied"], ["UnderReview", "Under review"], ["Shortlisted", "Shortlisted"], ["Interview", "Interview"], ["Hired", "Hired"], ["Rejected", "Rejected"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+                {applicationStatusMessage && <p role="status">{applicationStatusMessage}</p>}
               </div>
 
               {/* =============================================
@@ -1754,6 +1746,22 @@ function CompanyApplication() {
               )}
 
               <label>
+                <span>Interview Round</span>
+                <select name="round" value={interviewForm.round} onChange={handleInterviewFormChange}>
+                  <option value="Technical">Technical</option>
+                  <option value="HR">HR</option>
+                  <option value="Managerial">Managerial</option>
+                  <option value="Final">Final</option>
+                </select>
+              </label>
+              <label>
+                <span>Interview Type</span>
+                <select name="interviewType" value={interviewForm.interviewType} onChange={handleInterviewFormChange}>
+                  <option value="Online">Online</option>
+                  <option value="InPerson">In person</option>
+                </select>
+              </label>
+              <label>
                 <span>Date & Time</span>
 
                 <input
@@ -1785,7 +1793,7 @@ function CompanyApplication() {
                 </select>
               </label>
 
-              <label>
+              {interviewForm.interviewType === "Online" ? <label>
                 <span>Meeting Link</span>
 
                 <input
@@ -1794,8 +1802,12 @@ function CompanyApplication() {
                   value={interviewForm.meetingLink}
                   onChange={handleInterviewFormChange}
                   placeholder="https://meet.google.com/..."
+                  required
                 />
-              </label>
+              </label> : <label>
+                <span>Location</span>
+                <input name="location" value={interviewForm.location} onChange={handleInterviewFormChange} required placeholder="Interview venue" />
+              </label>}
 
               <label>
                 <span>Notes</span>

@@ -34,6 +34,8 @@
   <ItemGroup>
     <Folder Include="wwwroot\resumes\" />
     <Content Update="wwwroot\resumes\**\*;wwwroot\application-resumes\**\*;wwwroot\profile-images\**\*" CopyToPublishDirectory="Never" />
+    <Content Remove="App_Data\**\*" />
+    <None Remove="App_Data\**\*" />
   </ItemGroup>
 
   <Target Name="PublishReactFrontend" AfterTargets="ComputeFilesToPublish">

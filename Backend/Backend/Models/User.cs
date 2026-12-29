@@ -6,6 +6,7 @@
         public string Email { get; set; } = string.Empty;
         public string PasswordHash { get; set; } = string.Empty;
         public string Role { get; set; } = string.Empty;
+        public string? GoogleSubject { get; set; }
         public ICollection<JobApplication> Applications { get; set; } = new List<JobApplication>();
         public ICollection<Resume> Resumes { get; set; } = new List<Resume>();
         public ICollection<Notification> Notifications { get; set; } = new List<Notification>();

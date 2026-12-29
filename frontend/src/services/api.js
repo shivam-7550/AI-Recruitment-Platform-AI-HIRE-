@@ -132,7 +132,7 @@ export async function api(path, options = {}, allowRefresh = true) {
 
   let body;
 
-  if (contentType.includes("application/json")) {
+  if (contentType.includes("application/json") || contentType.includes("+json")) {
     body = await response.json();
   } else if (contentType.includes("text/")) {
     body = await response.text();
@@ -149,12 +149,12 @@ export async function api(path, options = {}, allowRefresh = true) {
 
     if (body && typeof body === "object") {
       message =
-        body?.message || body?.title || body?.error || body?.detail || message;
+        body?.message || Object.values(body?.errors || {}).flat().join(" ") || body?.title || body?.error || body?.detail || message;
     } else if (typeof body === "string" && body.trim()) {
       message = body;
     }
 
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: response.status });
   }
 
   return body;

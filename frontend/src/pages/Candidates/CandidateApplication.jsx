@@ -1,16 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import {
-  Bell,
-  BriefcaseBusiness,
-  CalendarDays,
-  CheckCircle2,
-  FileText,
-  Search,
-  TrendingUp,
-} from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, CheckCircle2, FileText, Search, TrendingUp } from "lucide-react";
 
-import { candidateApi, notificationApi } from "../../services/api";
+import { candidateApi } from "../../services/api";
 import CandidateSidebar from "../../components/Candidate/CandidateSidebar";
 import CandidateHeader from "../../components/Candidate/CandidateHeader";
 
@@ -19,9 +11,7 @@ import "../../styles/CandidatesCSS/CandidateApplications.css";
 export default function CandidateApplication() {
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
 
-  const [profile, setProfile] = useState({});
   const [applications, setApplications] = useState([]);
-  const [notifications, setNotifications] = useState([]);
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All statuses");
@@ -42,12 +32,7 @@ export default function CandidateApplication() {
       setLoading(true);
       setError("");
 
-      const [applicationsResult, profileResult, notificationsResult] =
-        await Promise.allSettled([
-          candidateApi.applications(),
-          candidateApi.profile(),
-          notificationApi.mine(),
-        ]);
+      const [applicationsResult] = await Promise.allSettled([candidateApi.applications()]);
 
       if (!mounted) return;
 
@@ -63,20 +48,6 @@ export default function CandidateApplication() {
         setError(
           applicationsResult.reason?.message ||
             "Applications could not be loaded.",
-        );
-      }
-
-      // Profile
-      if (profileResult.status === "fulfilled") {
-        setProfile(profileResult.value || {});
-      }
-
-      // Notifications
-      if (notificationsResult.status === "fulfilled") {
-        setNotifications(
-          Array.isArray(notificationsResult.value)
-            ? notificationsResult.value
-            : [],
         );
       }
 
@@ -152,7 +123,6 @@ export default function CandidateApplication() {
         )
       : 0;
 
-  const unreadCount = notifications.filter((item) => !item?.isRead).length;
 
   // =========================================================
   // AUTH

@@ -53,6 +53,9 @@ public class UserSettingsController : ControllerBase
             await conversations.ExecuteDeleteAsync(cancellationToken);
             await db.Interviews.Where(i => applications.Any(a => a.Id == i.ApplicationId)).ExecuteDeleteAsync(cancellationToken);
             await applications.ExecuteDeleteAsync(cancellationToken);
+            await db.AIAnalysisResults.Where(x => x.RequestedByUserId == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.RequestedByUserId, (Guid?)null), cancellationToken);
+            await db.ResumeAnalysisResults.Where(x => x.RequestedByUserId == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.RequestedByUserId, (Guid?)null), cancellationToken);
+            await db.ApplicationStatusHistory.Where(x => x.ChangedByUserId == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.ChangedByUserId, (Guid?)null), cancellationToken);
             await db.Users.Where(u => u.Id == userId && u.Role == "User").ExecuteDeleteAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });
@@ -88,6 +91,7 @@ public class UserSettingsController : ControllerBase
         var tokens = await db.RefreshTokens.Where(t => t.UserId == user.Id && t.RevokedAt == null)
             .ToListAsync(cancellationToken);
         foreach (var token in tokens) token.RevokedAt = DateTime.UtcNow;
+        db.AuditLogs.Add(new Backend.Models.AuditLog { ActorUserId = user.Id, EntityId = user.Id, EntityType = "User", Action = "PasswordChanged", Outcome = "Success" });
         await db.SaveChangesAsync(cancellationToken);
         return Ok(new { message = "Password changed successfully." });
     }

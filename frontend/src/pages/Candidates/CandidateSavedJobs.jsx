@@ -1,12 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, MapPin, Search } from "lucide-react";
+import { Link, Navigate } from "react-router-dom";
+import { Bookmark, MapPin, Search } from "lucide-react";
 
-import {
-  candidateApi,
-  notificationApi,
-  savedJobsApi,
-} from "../../services/api";
+import { savedJobsApi } from "../../services/api";
 
 import CandidateSidebar from "../../components/Candidate/CandidateSidebar";
 import CandidateHeader from "../../components/Candidate/CandidateHeader";
@@ -14,13 +10,11 @@ import CandidateHeader from "../../components/Candidate/CandidateHeader";
 import "../../styles/CandidatesCSS/CandidateSavedJobs.css";
 
 export default function UserSavedJobs() {
-  const navigate = useNavigate();
+
 
   const session = JSON.parse(sessionStorage.getItem("user") || "null");
 
   const [items, setItems] = useState([]);
-  const [profile, setProfile] = useState({});
-  const [notifications, setNotifications] = useState([]);
 
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
@@ -41,12 +35,7 @@ export default function UserSavedJobs() {
       setLoading(true);
       setMessage("");
 
-      const [savedResult, profileResult, notificationResult] =
-        await Promise.allSettled([
-          savedJobsApi.mine(),
-          candidateApi.profile(),
-          notificationApi.mine(),
-        ]);
+      const [savedResult] = await Promise.allSettled([savedJobsApi.mine()]);
 
       if (!mounted) return;
 
@@ -55,20 +44,6 @@ export default function UserSavedJobs() {
         setItems(Array.isArray(savedResult.value) ? savedResult.value : []);
       } else {
         setMessage(savedResult.reason?.message || "Unable to load saved jobs.");
-      }
-
-      // Profile
-      if (profileResult.status === "fulfilled") {
-        setProfile(profileResult.value || {});
-      }
-
-      // Notifications
-      if (notificationResult.status === "fulfilled") {
-        setNotifications(
-          Array.isArray(notificationResult.value)
-            ? notificationResult.value
-            : [],
-        );
       }
 
       setLoading(false);
@@ -112,14 +87,6 @@ export default function UserSavedJobs() {
   }, [items, query]);
 
   // =========================================================
-  // Unread Notifications
-  // =========================================================
-
-  const unreadCount = notifications.filter(
-    (notification) => !notification.isRead,
-  ).length;
-
-  // =========================================================
   // Authentication
   // =========================================================
 
@@ -154,19 +121,6 @@ export default function UserSavedJobs() {
     }
   }
 
-  // =========================================================
-  // Logout
-  // =========================================================
-
-  function logout() {
-    sessionStorage.removeItem("user");
-    sessionStorage.removeItem("accessToken");
-    sessionStorage.removeItem("refreshToken");
-
-    navigate("/login", {
-      replace: true,
-    });
-  }
 
   // =========================================================
   // Render
@@ -398,10 +352,10 @@ export default function UserSavedJobs() {
                   </p>
 
                   <Link
-                    to="/user/browse-jobs"
+                    to="/user/dashboard"
                     className="saved-jobs-empty-button"
                   >
-                    Browse Jobs
+                    View Jobs
                   </Link>
                 </div>
               )}

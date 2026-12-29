@@ -1032,6 +1032,19 @@
   font-weight: 700;
 }
 
+.company-application-decision {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #dbe5ec;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.company-application-decision label { font-weight: 700; }
+.company-application-decision select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: white; color: #172033; }
+.company-application-decision p { margin: 0; color: #526276; }
+
 .company-application-modal-status-row .company-application-status {
   font-size: 9px;
 }

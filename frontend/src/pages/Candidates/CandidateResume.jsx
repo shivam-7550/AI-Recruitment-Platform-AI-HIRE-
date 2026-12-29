@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import usePageLoad from "../../hooks/usePageLoad";
+import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import {
   CheckCircle2,
@@ -33,20 +34,6 @@ export default function CandidateResume() {
 
   const [atsResult, setAtsResult] = useState(null);
 
-  useEffect(() => {
-    if (session?.role !== "User") return;
-
-    loadResume();
-  }, [session?.role]);
-
-  if (!session) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (session.role !== "User") {
-    return <Navigate to={`/${session.role.toLowerCase()}/dashboard`} replace />;
-  }
-
   async function loadResume() {
     try {
       setLoading(true);
@@ -75,6 +62,18 @@ export default function CandidateResume() {
       setLoading(false);
     }
   }
+
+  usePageLoad(session?.role === "User" ? session.role : null, () => loadResume());
+
+  if (!session) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (session.role !== "User") {
+    return <Navigate to={`/${session.role.toLowerCase()}/dashboard`} replace />;
+  }
+
+
 
   function handleFileChange(event) {
     const selectedFile = event.target.files?.[0];

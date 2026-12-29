@@ -4,6 +4,7 @@ namespace Backend.Interfaces.Auth;
 
 public interface IAuthService
 {
+    Task<AuthResponseDto> GoogleLoginAsync(Backend.Services.Auth.GoogleIdentity identity, string? registrationRole, string? companyName, string? existingPassword, CancellationToken cancellationToken);
     Task<AuthResponseDto> RegisterAsync(
         RegisterRequestDto request,
         CancellationToken cancellationToken);

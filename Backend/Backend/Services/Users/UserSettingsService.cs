@@ -142,6 +142,9 @@ public sealed class UserSettingsService : IUserSettingsService
 
         target.AllowRecruiterSearch =
             source.AllowRecruiterSearch;
+        target.RecruiterSearchable = source.AllowRecruiterSearch;
+        target.PersonalizedJobRecommendations = source.PersonalizedJobRecommendations;
+        target.ResumeVisibility = source.ResumeVisibility;
 
         target.UpdatedAt =
             DateTime.UtcNow;
@@ -184,7 +187,9 @@ public sealed class UserSettingsService : IUserSettingsService
                 settings.ShowContactInformation,
 
             AllowRecruiterSearch =
-                settings.AllowRecruiterSearch
+                settings.AllowRecruiterSearch,
+            PersonalizedJobRecommendations = settings.PersonalizedJobRecommendations,
+            ResumeVisibility = settings.ResumeVisibility
         };
     }
 }

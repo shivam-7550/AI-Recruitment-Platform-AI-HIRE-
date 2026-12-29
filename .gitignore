@@ -75,3 +75,4 @@ scripts/e2e-recruitment-smoke.ps1
 *.pfx
 *.pem
 *.key
+**/App_Data/
