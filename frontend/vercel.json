@@ -1,5 +1,7 @@
 {
   "rewrites": [
+    { "source": "/api/:path*", "destination": "https://aihire-api.runasp.net/api/:path*" },
+    { "source": "/profile-images/:path*", "destination": "https://aihire-api.runasp.net/profile-images/:path*" },
     { "source": "/login/:path*", "destination": "/index.html" },
     { "source": "/register/:path*", "destination": "/index.html" },
     { "source": "/dashboard", "destination": "/index.html" },
