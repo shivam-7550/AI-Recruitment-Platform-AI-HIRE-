@@ -9,10 +9,20 @@ Task<Guid> Send() => otp.SendAsync(account, default);
 void Check(bool ok) { if (!ok) throw new Exception("OTP assertion failed"); }
 Check(!EmailOtp.ValidAddress("name@local") && EmailOtp.ValidAddress(account.Email));
 var first = await Send();
+var pending = new EmailOtp.Registration("New company", account.Email, "hash", "Company");
+var loginCode = mail.Code;
+Check(otp.Consume(first, loginCode, registration: true) == null);
+var signup = await otp.SendAsync(pending, default);
+Check(otp.Consume(signup, mail.Code) == null);
+Check(otp.Consume(signup, mail.Code, registration: true) == pending);
+Check(otp.Consume(signup, mail.Code, registration: true) == null);
+var candidate = pending with { Role = "User", Email = "candidate@example.invalid" };
+var next = await otp.SendAsync(candidate, default);
+Check(otp.Consume(next, mail.Code, registration: true) == candidate);
 Check(mail.Code.Length == 6);
 try { await Send(); throw new Exception("Cooldown missing"); } catch (OtpLimitException) { }
 clock.Advance(1);
-var old = mail.Code;
+var old = loginCode;
 var second = await Send();
 Check(otp.Consume(first, old) == null);
 for (int i = 0; i < 5; i++)
@@ -44,7 +54,7 @@ sealed class Mailbox : ILoginMailer
 {
     public string Code = "";
     public bool Fail;
-    public Task SendAsync(string email, string code, CancellationToken cancellationToken)
+    public Task SendAsync(string email, string code, bool registration, CancellationToken cancellationToken)
     {
         if (Fail) throw new InvalidOperationException();
         Code = code;

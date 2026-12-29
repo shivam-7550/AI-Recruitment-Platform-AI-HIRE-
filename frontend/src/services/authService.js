@@ -21,7 +21,8 @@ async function parseResponse(response) {
 // ==========================================
 
 export async function registerUser(userData) {
-  const response = await fetch(`${BASE_URL}/register`, {
+  const verifying = Boolean(userData.challengeId);
+  const response = await fetch(`${BASE_URL}/register${verifying ? "/verify" : ""}`, {
     method: "POST",
 
     headers: {
@@ -35,9 +36,14 @@ export async function registerUser(userData) {
   const data = await parseResponse(response);
 
   if (!response.ok) {
-    throw new Error(data?.message || data?.title || "Registration Failed");
+    const fallback = response.status === 429
+      ? "Too many requests. Please wait a minute and try again."
+      : "Registration failed. Please try again.";
+    throw new Error(contentIsJson(response) && data?.message || fallback);
   }
 
+  if (!(data.requiresOtp && data.challengeId) && !(data.success && data.role))
+    throw new Error("Registration could not be confirmed. Please try again.");
   return data;
 }
 

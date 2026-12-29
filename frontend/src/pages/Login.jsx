@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import EmailCode from "../components/EmailCode";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/authService";
 import AuthShell from "../components/AuthShell";
@@ -13,17 +14,6 @@ function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [challenge, setChallenge] = useState(null);
-  const [code, setCode] = useState("");
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (!challenge) return;
-    const timer = setInterval(() => {
-      const left = Math.max(0, Math.ceil((challenge.until - Date.now()) / 1000));
-      setSeconds(left);
-      if (!left) clearInterval(timer);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [challenge]);
   const handleChange = ({ target }) => { setLoginData((current) => ({ ...current, [target.name]: target.value })); setError(""); };
   const completeLogin = (result) => {
       const routes = { User: "/user/dashboard", Company: "/company/dashboard", Admin: "/admin/dashboard" };
@@ -34,16 +24,14 @@ function Login() {
       const prefix = result.role === "User" ? "/user/" : `/${result.role?.toLowerCase()}/`;
       navigate(requested?.startsWith(prefix) ? requested : routes[result.role] || "/", { replace: true });
   };
-  const submit = async (verify) => {
+  const submit = async (code) => {
     if (loading) return;
     setError(""); setLoading(true);
     try {
-      const result = await loginUser(verify
+      const result = await loginUser(code
         ? { challengeId: challenge.id, code }
         : { email: loginData.email.trim().toLowerCase(), password: loginData.password });
       if (result.requiresOtp) {
-        setCode("");
-        setSeconds(60);
         setChallenge({ id: result.challengeId, until: Date.now() + 60000 });
         return;
       }
@@ -52,25 +40,12 @@ function Login() {
     finally { setLoading(false); }
   };
   if (challenge) return (
-    <AuthShell eyebrow="Email verification" title="Check your inbox" subtitle={`Enter the 6-digit code sent to ${loginData.email}. It expires in 5 minutes.`}>
-      {error && <p className="auth-alert" role="alert">{error}</p>}
-      <form className="auth-form" onSubmit={event => { event.preventDefault(); submit(true); }}>
-        <label className="login-code">Verification code
-          <input autoFocus autoComplete="one-time-code" inputMode="numeric" required
-            pattern="[0-9]{6}" placeholder="000000" value={code} disabled={loading}
-            onChange={event => { setCode(event.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }} />
-        </label>
-        <Button text="Verify and sign in" disabled={code.length !== 6} loading={loading} />
-        <div className="auth-meta login-code-actions">
-          <button type="button" disabled={loading || seconds > 0} onClick={() => submit(false)}>
-            {seconds ? `Resend in ${seconds}s` : "Resend code"}
-          </button>
-          <button type="button" disabled={loading} onClick={() => {
-            setChallenge(null); setCode(""); setError(""); setLoginData({ email: "", password: "" });
-          }}>Change email</button>
-        </div>
-      </form>
-    </AuthShell>
+    <EmailCode key={challenge.id} challenge={challenge} email={loginData.email}
+      loading={loading} error={error} setError={setError}
+      onVerify={submit} onResend={() => submit(false)}
+      onChangeEmail={() => {
+        setChallenge(null); setError(""); setLoginData({ email: "", password: "" });
+      }} />
   );
   return (
     <AuthShell eyebrow="Secure account access" title="Welcome back" subtitle="Sign in to continue to your personalized hiring workspace.">

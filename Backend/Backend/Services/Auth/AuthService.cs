@@ -100,6 +100,29 @@ public sealed class AuthService : IAuthService
                 "Email already exists.");
         }
         // ==========================================
+        var name = request.Name.Trim();
+        if (name.Length is < 2 or > 150) return Failure("Enter a name between 2 and 150 characters.");
+        var hash = _passwordHasher.HashPassword(request.Password);
+        // GoogleIdentityVerifier already requires a verified email from Google.
+        if (googleSubject != null)
+            return await CreateAccountAsync(name, email, hash, role, googleSubject, cancellationToken);
+
+        var id = await _otp.SendAsync(new EmailOtp.Registration(name, email, hash, role), cancellationToken);
+        return new AuthResponseDto { Success = true, ChallengeId = id };
+    }
+
+    public async Task<AuthResponseDto> VerifyRegistrationAsync(Guid challengeId, string code, CancellationToken cancellationToken)
+    {
+        if (_otp.Consume(challengeId, code, registration: true) is not EmailOtp.Registration signup)
+            return Failure("Invalid or expired code. Try the latest code or request another.");
+        if (await _dbContext.Users.AnyAsync(u => u.Email == signup.Email, cancellationToken))
+            return Failure("Email already registered. Please sign in.");
+        return await CreateAccountAsync(signup.Name, signup.Email, signup.PasswordHash, signup.Role, null, cancellationToken);
+    }
+
+    private async Task<AuthResponseDto> CreateAccountAsync(string name, string email, string passwordHash,
+        string role, string? googleSubject, CancellationToken cancellationToken)
+    {
         // SQL Server Execution Strategy
         // ==========================================
         var strategy =
@@ -123,13 +146,11 @@ public sealed class AuthService : IAuthService
                 {
                     Id = Guid.NewGuid(),
 
-                    Name = request.Name.Trim(),
+                    Name = name,
 
                     Email = email,
 
-                    PasswordHash =
-                        _passwordHasher.HashPassword(
-                            request.Password),
+                    PasswordHash = passwordHash,
                     Role = role,
                     GoogleSubject = googleSubject
                 };

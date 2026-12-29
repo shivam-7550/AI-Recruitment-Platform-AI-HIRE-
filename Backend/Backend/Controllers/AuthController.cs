@@ -52,18 +52,37 @@ public sealed class AuthController : ControllerBase
     {
         _authService = authService;
     }
-    [HttpPost("register")] //register method
+    [HttpPost("register")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Register(
     RegisterRequestDto request,
     CancellationToken cancellationToken)
     {
-        var response =
-            await _authService.RegisterAsync(
-                request,
-                cancellationToken);
-        if (!response.Success)
-            return BadRequest(response);
-        return Ok(response);
+        try
+        {
+            var result = await _authService.RegisterAsync(request, cancellationToken);
+            if (!result.Success) return BadRequest(result);
+            return Ok(new { requiresOtp = true, result.ChallengeId });
+        }
+        catch (OtpLimitException)
+        {
+            return StatusCode(429, new { message = "Wait 60 seconds between codes. Maximum 5 codes every 15 minutes." });
+        }
+        catch (OtpDeliveryException)
+        {
+            return StatusCode(503, new { message = "Could not send your code. Check your email address and try again later." });
+        }
+    }
+
+    [HttpPost("register/verify")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> VerifyRegistration(VerifyRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _authService.VerifyRegistrationAsync(request.ChallengeId, request.Code, cancellationToken);
+        if (!result.Success) return BadRequest(result);
+        return Ok(result);
     }
     [HttpPost("login")]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
