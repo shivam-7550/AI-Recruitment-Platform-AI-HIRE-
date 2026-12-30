@@ -91,35 +91,14 @@ public sealed class AuthController : ControllerBase
     LoginRequestDto request,
     CancellationToken cancellationToken)
     {
-        try
-        {
-            var result = await _authService.LoginAsync(request, cancellationToken);
-            if (!result.Success) return Unauthorized(result);
-            return Ok(new { requiresOtp = true, result.ChallengeId });
-        }
-        catch (OtpLimitException)
-        {
-            return StatusCode(429, new { message = "Wait 60 seconds between codes. Maximum 5 codes every 15 minutes." });
-        }
-        catch (OtpDeliveryException)
-        {
-            return StatusCode(503, new { message = "Could not send the email code. Please try again later." });
-        }
-    }
-
-    public sealed record VerifyRequest(Guid ChallengeId, [Required, RegularExpression("^[0-9]{6}$")] string Code);
-
-    [HttpPost("login/verify")]
-    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> VerifyLogin(VerifyRequest request, CancellationToken cancellationToken)
-    {
-        var response = await _authService.VerifyLoginAsync(request.ChallengeId, request.Code, cancellationToken);
+        var response = await _authService.LoginAsync(request, cancellationToken);
         if (!response.Success)
             return Unauthorized(response);
         SetRefreshTokenCookie(response);
         return Ok(response);
     }
+    public sealed record VerifyRequest(Guid ChallengeId, [Required, RegularExpression("^[0-9]{6}$")] string Code);
+
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh(
     CancellationToken cancellationToken)

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import AuthShell from "./AuthShell";
 import Button from "./Button";
 
-export default function EmailCode({ challenge, email, error, setError, loading, registration, onVerify, onResend, onChangeEmail }) {
+export default function EmailCode({ challenge, email, error, setError, loading, onVerify, onResend, onChangeEmail }) {
   const [code, setCode] = useState("");
   const [seconds, setSeconds] = useState(60);
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function EmailCode({ challenge, email, error, setError, loading, 
             pattern="[0-9]{6}" placeholder="000000" value={code} disabled={loading}
             onChange={event => { setCode(event.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }} />
         </label>
-        <Button text={registration ? "Verify and create account" : "Verify and sign in"} disabled={code.length !== 6} loading={loading} />
+        <Button text="Verify and create account" disabled={code.length !== 6} loading={loading} />
         <div className="auth-meta login-code-actions">
           <button type="button" disabled={loading || seconds > 0} onClick={() => onResend()}>
             {seconds ? `Resend in ${seconds}s` : "Resend code"}

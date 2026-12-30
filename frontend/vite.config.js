@@ -1,21 +1,17 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// https://vite.dev/config/
+// Both the default dotnet run profile and start-app.cmd use this loopback port.
+const backend = { target: 'http://localhost:5213', changeOrigin: true }
+
 export default defineConfig({
   plugins: [react()],
   server: {
+    port: 5174,
+    strictPort: true,
     proxy: {
-      '/api': {
-        target: 'https://localhost:7184',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/profile-images': {
-        target: 'https://localhost:7184',
-        changeOrigin: true,
-        secure: false,
-      },
+      '/api': backend,
+      '/profile-images': backend,
     },
   },
 })

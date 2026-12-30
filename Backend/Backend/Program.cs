@@ -39,7 +39,7 @@ builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<GoogleIdentityVerifier>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<ILoginMailer, LoginMailer>();
+builder.Services.AddSingleton<IRegistrationMailer, RegistrationMailer>();
 builder.Services.AddSingleton<EmailOtp>();
 builder.Services.AddSingleton<ContactService>();
 builder.Services.AddRateLimiter(options =>

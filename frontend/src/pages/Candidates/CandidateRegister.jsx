@@ -16,7 +16,7 @@ function CandidateRegister() {
     setError("");
   };
   if (challenge) return (
-    <EmailCode key={challenge.id} registration challenge={challenge} email={challenge.email}
+    <EmailCode key={challenge.id} challenge={challenge} email={challenge.email}
       loading={loading} error={error} setError={setError}
       onVerify={verify} onResend={resend} onChangeEmail={edit} />
   );
@@ -27,7 +27,7 @@ function CandidateRegister() {
         <Input disabled={loading} name="name" label="Full name" placeholder="Your full name" value={data.name} onChange={change} autoComplete="name" minLength="2" maxLength="100" />
         <Input disabled={loading} type="email" name="email" label="Email address" placeholder="you@example.com" value={data.email} onChange={change} autoComplete="email" />
         <Input disabled={loading} type="password" name="password" label="Create password" placeholder="At least 8 characters" value={data.password} onChange={change} autoComplete="new-password" minLength="8" hint="Use 8+ characters with a mix of letters and numbers." />
-        <p className="auth-terms">We?ll email you a code to verify your address before creating your account.</p>
+        <p className="auth-terms">We will email you a code to verify your address before creating your account.</p>
         <Button text="Register and send code" loading={loading} />
       </form>
       <GoogleSignIn role="User" onSuccess={(result) => navigate(result.role === "Company" ? "/company/dashboard" : "/user/dashboard", { replace: true })} onError={setError} />

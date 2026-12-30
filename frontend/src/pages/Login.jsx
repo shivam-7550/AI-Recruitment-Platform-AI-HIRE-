@@ -1,4 +1,3 @@
-import EmailCode from "../components/EmailCode";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/authService";
@@ -13,7 +12,6 @@ function Login() {
   const [loginData, setLoginData] = useState({ email: location.state?.email || "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [challenge, setChallenge] = useState(null);
   const handleChange = ({ target }) => { setLoginData((current) => ({ ...current, [target.name]: target.value })); setError(""); };
   const completeLogin = (result) => {
       const routes = { User: "/user/dashboard", Company: "/company/dashboard", Admin: "/admin/dashboard" };
@@ -24,38 +22,25 @@ function Login() {
       const prefix = result.role === "User" ? "/user/" : `/${result.role?.toLowerCase()}/`;
       navigate(requested?.startsWith(prefix) ? requested : routes[result.role] || "/", { replace: true });
   };
-  const submit = async (code) => {
+  const submit = async (event) => {
+    event.preventDefault();
     if (loading) return;
     setError(""); setLoading(true);
     try {
-      const result = await loginUser(code
-        ? { challengeId: challenge.id, code }
-        : { email: loginData.email.trim().toLowerCase(), password: loginData.password });
-      if (result.requiresOtp) {
-        setChallenge({ id: result.challengeId, until: Date.now() + 60000 });
-        return;
-      }
+      const result = await loginUser({ email: loginData.email.trim().toLowerCase(), password: loginData.password });
       completeLogin(result);
     } catch (requestError) { setError(requestError.message || "We could not sign you in. Please try again."); }
     finally { setLoading(false); }
   };
-  if (challenge) return (
-    <EmailCode key={challenge.id} challenge={challenge} email={loginData.email}
-      loading={loading} error={error} setError={setError}
-      onVerify={submit} onResend={() => submit(false)}
-      onChangeEmail={() => {
-        setChallenge(null); setError(""); setLoginData({ email: "", password: "" });
-      }} />
-  );
   return (
     <AuthShell eyebrow="Secure account access" title="Welcome back" subtitle="Sign in to continue to your personalized hiring workspace.">
       {location.state?.role && !error && !loading && <p className="auth-alert" role="status">{location.state.message || "Account created successfully. Sign in to continue."}</p>}
       {error && <p className="auth-alert" role="alert">{error}</p>}
-      <form className="auth-form" onSubmit={event => { event.preventDefault(); submit(false); }}>
+      <form className="auth-form" onSubmit={submit}>
         <Input type="email" name="email" label="Work email" placeholder="you@company.com" value={loginData.email} onChange={handleChange} autoComplete="email" />
         <Input type="password" name="password" label="Password" placeholder="Enter your password" value={loginData.password} onChange={handleChange} autoComplete="current-password" minLength="8" />
         <div className="auth-meta"><span>Your role is detected automatically</span><Link to="/">Back home</Link></div>
-        <Button text="Continue" loading={loading} />
+        <Button text="Sign in" loading={loading} />
       </form>
       <GoogleSignIn existingPassword={loginData.password} onSuccess={completeLogin} onError={setError} />
       <p className="auth-footer">New to AI-Hire? <Link to="/register/candidate">Create an account</Link></p>

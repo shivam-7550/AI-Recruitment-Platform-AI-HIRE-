@@ -113,7 +113,7 @@ public sealed class AuthService : IAuthService
 
     public async Task<AuthResponseDto> VerifyRegistrationAsync(Guid challengeId, string code, CancellationToken cancellationToken)
     {
-        if (_otp.Consume(challengeId, code, registration: true) is not EmailOtp.Registration signup)
+        if (_otp.Consume(challengeId, code) is not EmailOtp.Registration signup)
             return Failure("Invalid or expired code. Try the latest code or request another.");
         if (await _dbContext.Users.AnyAsync(u => u.Email == signup.Email, cancellationToken))
             return Failure("Email already registered. Please sign in.");
@@ -259,22 +259,6 @@ public sealed class AuthService : IAuthService
             .GetUserWithCompanyAsync(email, cancellationToken);
         if (user == null || !_passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
             return Failure("Invalid email or password.");
-        if (user.Role == Roles.Company && user.Company?.ApprovalStatus != "Approved")
-            return Failure("Company account is not approved yet.");
-        if (!EmailOtp.ValidAddress(user.Email)) return Failure("Invalid account email.");
-        var id = await _otp.SendAsync(new(user.Id, user.Email, user.PasswordHash, user.Role), cancellationToken);
-        return new AuthResponseDto { Success = true, ChallengeId = id };
-    }
-
-    public async Task<AuthResponseDto> VerifyLoginAsync(Guid challengeId, string code, CancellationToken cancellationToken)
-    {
-        const string invalid = "Invalid or expired code. Try the latest code or request another.";
-        var account = _otp.Consume(challengeId, code);
-        if (account == null) return Failure(invalid);
-        var user = await _dbContext.Users.Include(u => u.Company)
-            .SingleOrDefaultAsync(u => u.Id == account.Id, cancellationToken);
-        if (user == null || user.PasswordHash != account.PasswordHash || user.Email != account.Email
-            || user.Role != account.Role) return Failure(invalid);
         return await IssueSessionAsync(user, cancellationToken);
     }
 

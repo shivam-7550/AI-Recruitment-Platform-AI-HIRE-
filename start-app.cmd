@@ -7,15 +7,15 @@ set "FRONTEND_DIR=%PROJECT_ROOT%frontend"
 
 echo Starting AI Recruitment Platform...
 echo.
-echo Backend:  https://localhost:7184
+echo Backend:  http://localhost:5213
 echo Frontend: http://localhost:5174
 echo.
 
-call :portInUse 7184
+call :portInUse 5213
 if errorlevel 1 (
-    start "AI Recruitment Backend" /D "%BACKEND_DIR%" cmd /k "dotnet run --launch-profile https"
+    start "AI Recruitment Backend" /D "%BACKEND_DIR%" cmd /k "dotnet run --launch-profile http"
 ) else (
-    echo Backend port 7184 is already in use. Checking existing server...
+    echo Backend port 5213 is already in use. Checking existing server...
 )
 call :portInUse 5174
 if errorlevel 1 (

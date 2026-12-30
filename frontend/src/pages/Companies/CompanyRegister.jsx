@@ -16,7 +16,7 @@ function CompanyRegister() {
     setError("");
   };
   if (challenge) return (
-    <EmailCode key={challenge.id} registration challenge={challenge} email={challenge.email}
+    <EmailCode key={challenge.id} challenge={challenge} email={challenge.email}
       loading={loading} error={error} setError={setError}
       onVerify={verify} onResend={resend} onChangeEmail={edit} />
   );
@@ -27,7 +27,7 @@ function CompanyRegister() {
         <Input disabled={loading} name="name" label="Company name" placeholder="Your organization" value={data.name} onChange={change} autoComplete="organization" minLength="2" maxLength="120" />
         <Input disabled={loading} type="email" name="email" label="Work email" placeholder="name@company.com" value={data.email} onChange={change} autoComplete="email" />
         <Input disabled={loading} type="password" name="password" label="Create password" placeholder="At least 8 characters" value={data.password} onChange={change} autoComplete="new-password" minLength="8" hint="Use 8+ characters with a mix of letters and numbers." />
-        <p className="auth-terms">We?ll email you a code to verify your address before creating your account.</p>
+        <p className="auth-terms">We will email you a code to verify your address before creating your account.</p>
         <Button text="Register and send code" loading={loading} />
       </form>
       <GoogleSignIn role="Company" companyName={data.name} onSuccess={(result) => result.token ? navigate(result.role === "Company" ? "/company/dashboard" : "/user/dashboard", { replace: true }) : navigate("/login", { state: { role: result.role, message: result.message } })} onError={setError} />

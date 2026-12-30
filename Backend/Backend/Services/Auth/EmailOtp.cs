@@ -6,14 +6,14 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Backend.Services.Auth;
 
-public interface ILoginMailer
+public interface IRegistrationMailer
 {
-    Task SendAsync(string email, string code, bool registration, CancellationToken cancellationToken);
+    Task SendAsync(string email, string code, CancellationToken cancellationToken);
 }
 
-public sealed class LoginMailer(IConfiguration config) : ILoginMailer
+public sealed class RegistrationMailer(IConfiguration config) : IRegistrationMailer
 {
-    public async Task SendAsync(string email, string code, bool registration, CancellationToken cancellationToken)
+    public async Task SendAsync(string email, string code, CancellationToken cancellationToken)
     {
         var smtp = config.GetSection("Contact:Smtp");
         var sender = smtp["Username"];
@@ -21,15 +21,12 @@ public sealed class LoginMailer(IConfiguration config) : ILoginMailer
             || string.IsNullOrWhiteSpace(smtp["Password"]))
             throw new InvalidOperationException("SMTP is not configured.");
 
-        var purpose = registration ? "registration" : "sign-in";
         using var message = new MailMessage
         {
             From = new MailAddress(sender, "AIHire"),
-            Subject = $"Your AIHire {purpose} code",
-            Body = $"Your AIHire {purpose} code is {code}. It expires in 5 minutes.\n\n" +
-                "Never share this code. " + (registration
-                    ? "If you did not request an account, ignore this email."
-                    : "If you did not request it, change your AIHire password.")
+            Subject = "Your AIHire registration code",
+            Body = $"Your AIHire registration code is {code}. It expires in 5 minutes.\n\n" +
+                "Never share this code. If you did not request an account, ignore this email."
         };
         message.To.Add(new MailAddress(email));
         using var client = new SmtpClient(smtp["Host"], smtp.GetValue("Port", 587))
@@ -44,12 +41,10 @@ public sealed class LoginMailer(IConfiguration config) : ILoginMailer
 }
 
 // Single application pool. Restarting the process invalidates pending codes.
-public sealed class EmailOtp(ILoginMailer mailer, TimeProvider clock, ILogger<EmailOtp> logger) : IDisposable
+public sealed class EmailOtp(IRegistrationMailer mailer, TimeProvider clock, ILogger<EmailOtp> logger) : IDisposable
 {
-    public record Account(Guid Id, string Email, string PasswordHash, string Role);
-    public sealed record Registration(string Name, string Email, string PasswordHash, string Role)
-        : Account(Guid.Empty, Email, PasswordHash, Role);
-    private record Challenge(Account Account, byte[] Digest, DateTimeOffset Expires)
+    public sealed record Registration(string Name, string Email, string PasswordHash, string Role);
+    private record Challenge(Registration Account, byte[] Digest, DateTimeOffset Expires)
     {
         public int Attempts { get; set; }
     }
@@ -64,13 +59,13 @@ public sealed class EmailOtp(ILoginMailer mailer, TimeProvider clock, ILogger<Em
         MailAddress.TryCreate(email, out var address) && address.Address == email
         && address.Host.Contains('.') && !address.Host.EndsWith('.');
 
-    public async Task<Guid> SendAsync(Account account, CancellationToken cancellationToken)
+    public async Task<Guid> SendAsync(Registration account, CancellationToken cancellationToken)
     {
         var id = Guid.NewGuid();
         var now = clock.GetUtcNow();
         lock (gate)
         {
-            var key = ("sends", account is Registration, account.Email.ToLowerInvariant());
+            var key = ("sends", account.Email.ToLowerInvariant());
             var sends = cache.Get<DateTimeOffset[]>(key)?
                 .Where(time => now - time < TimeSpan.FromMinutes(15)).ToArray() ?? [];
             if (sends.Length >= 5 || (sends.Length > 0 && now - sends[^1] < TimeSpan.FromMinutes(1)))
@@ -81,7 +76,7 @@ public sealed class EmailOtp(ILoginMailer mailer, TimeProvider clock, ILogger<Em
         var code = RandomNumberGenerator.GetInt32(1000000).ToString("D6");
         try
         {
-            await mailer.SendAsync(account.Email, code, account is Registration, cancellationToken);
+            await mailer.SendAsync(account.Email, code, cancellationToken);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -90,7 +85,7 @@ public sealed class EmailOtp(ILoginMailer mailer, TimeProvider clock, ILogger<Em
         }
         lock (gate)
         {
-            var key = ("active", account is Registration, account.Email.ToLowerInvariant());
+            var key = ("active", account.Email.ToLowerInvariant());
             if (cache.TryGetValue<Guid>(key, out var previous)) cache.Remove(previous);
             cache.Set(id, new Challenge(account, Digest(id, code), clock.GetUtcNow().AddMinutes(5)),
                 new MemoryCacheEntryOptions().SetSize(1).SetAbsoluteExpiration(TimeSpan.FromMinutes(5)));
@@ -99,13 +94,12 @@ public sealed class EmailOtp(ILoginMailer mailer, TimeProvider clock, ILogger<Em
         return id;
     }
 
-    public Account? Consume(Guid id, string code, bool registration = false)
+    public Registration? Consume(Guid id, string code)
     {
         lock (gate)
         {
             if (cache.Get<Challenge>(id) is not { } entry || entry.Expires <= clock.GetUtcNow()
-                || (entry.Account is Registration) != registration
-                || cache.Get<Guid>(("active", registration, entry.Account.Email.ToLowerInvariant())) != id) return null;
+                || cache.Get<Guid>(("active", entry.Account.Email.ToLowerInvariant())) != id) return null;
             var valid = CryptographicOperations.FixedTimeEquals(entry.Digest, Digest(id, code));
             if (valid || ++entry.Attempts >= 5) cache.Remove(id);
             return valid ? entry.Account : null;

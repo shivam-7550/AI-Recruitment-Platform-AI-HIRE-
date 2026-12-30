@@ -52,8 +52,7 @@ export async function registerUser(userData) {
 // ==========================================
 
 export async function loginUser(userData) {
-  const verifying = Boolean(userData.challengeId);
-  const response = await fetch(`${BASE_URL}/login${verifying ? "/verify" : ""}`, {
+  const response = await fetch(BASE_URL + "/login", {
     method: "POST",
 
     headers: {
@@ -72,7 +71,6 @@ export async function loginUser(userData) {
       throw new Error(data?.message && contentIsJson(response) ? data.message : "Sign-in is busy. Please wait a minute and try again.");
     }
     if (response.status === 401) {
-      if (verifying) throw new Error("Invalid or expired code. Try the latest code or request another.");
       throw new Error(detail.includes("not approved")
         ? "Company account is not approved yet."
         : "Check your email and password and try again.");
@@ -83,7 +81,6 @@ export async function loginUser(userData) {
     throw new Error(`Sign-in failed (HTTP ${response.status}). Please try again later.`);
   }
 
-  if (!verifying && data.requiresOtp && data.challengeId) return data;
   if (!data.token) throw new Error("Could not start your session. Please try again.");
   storeAuthSession(data);
   return data;
